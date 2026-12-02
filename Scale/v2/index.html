@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -81,7 +81,7 @@
 
         <!-- Header -->
         <div class="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex justify-between items-center shrink-0">
-            <h1 class="text-lg font-bold text-indigo-900">Comparing amounts</h1>
+            <h1 class="text-lg font-bold text-indigo-900">Comparing money</h1>
             <span id="progress-text" class="text-sm text-indigo-700 font-semibold bg-white px-3 py-1 rounded-full shadow-sm border border-indigo-100">
                 1 / 10
             </span>
@@ -95,16 +95,16 @@
 
     <script>
         const tasks = [
-            { text: "Katya has 1 pound and 20p, and Olena has 2 pounds and 10p. Who has more money?", n1: "Katya", v1: 1.2, n2: "Olena", v2: 2.1, d: ["Olena has", "more", "money", "than Katya"] },
-            { text: "Maxim has 3 pounds and 50p, and Denys has 3 pounds and 10p. Who has more money?", n1: "Maxim", v1: 3.5, n2: "Denys", v2: 3.1, d: ["Maxim has", "more", "money", "than Denys"] },
-            { text: "Anna has 1 pound and 10p, and Sophia has 2 pounds and 50p. Who has more money?", n1: "Anna", v1: 1.1, n2: "Sophia", v2: 2.5, d: ["Sophia has", "more", "money", "than Anna"] },
-            { text: "Artem has 2 pounds and 80p, and Ivan has 1 pound and 90p. Who has more money?", n1: "Artem", v1: 2.8, n2: "Ivan", v2: 1.9, d: ["Artem has", "more", "money", "than Ivan"] },
-            { text: "Maria has 0 pounds and 50p, and Vika has 1 pound and 20p. Who has more money?", n1: "Maria", v1: 0.5, n2: "Vika", v2: 1.2, d: ["Vika has", "more", "money", "than Maria"] },
-            { text: "Sasha has 3 pounds, and Pavlo has 2 pounds and 90p. Who has more money?", n1: "Sasha", v1: 3.0, n2: "Pavlo", v2: 2.9, d: ["Sasha has", "more", "money", "than Pavlo"] },
-            { text: "Daryna has 1 pound and 30p, and Yulia has 0 pounds and 10p. Who has more money?", n1: "Daryna", v1: 1.3, n2: "Yulia", v2: 0.1, d: ["Daryna has", "more", "money", "than Yulia"] },
-            { text: "Oleh has 2 pounds and 20p, and Roma has 2 pounds. Who has more money?", n1: "Oleh", v1: 2.2, n2: "Roma", v2: 2.0, d: ["Oleh has", "more", "money", "than Roma"] },
-            { text: "Nastya has 2 pounds and 40p, and Ira has 2 pounds and 60p. Who has more money?", n1: "Nastya", v1: 2.4, n2: "Ira", v2: 2.6, d: ["Ira has", "more", "money", "than Nastya"] },
-            { text: "Timur has 3 pounds and 20p, and Bohdan has 3 pounds and 80p. Who has more money?", n1: "Timur", v1: 3.2, n2: "Bohdan", v2: 3.8, d: ["Bohdan has", "more", "money", "than Timur"] }
+            { text: "Katie has £1 and 20p, and Olivia has £2 and 10p. Who has got more money?", n1: "Katie", v1: 1.2, n2: "Olivia", v2: 2.1, d: ["Olivia has", "more", "money", "than Katie"] },
+            { text: "Oliver has £3 and 50p, and Harry has £3 and 10p. Who has got more money?", n1: "Oliver", v1: 3.5, n2: "Harry", v2: 3.1, d: ["Oliver has", "more", "money", "than Harry"] },
+            { text: "Amelia has £1 and 10p, and Sophie has £2 and 50p. Who has got more money?", n1: "Amelia", v1: 1.1, n2: "Sophie", v2: 2.5, d: ["Sophie has", "more", "money", "than Amelia"] },
+            { text: "George has £2 and 80p, and Jack has £1 and 90p. Who has got more money?", n1: "George", v1: 2.8, n2: "Jack", v2: 1.9, d: ["George has", "more", "money", "than Jack"] },
+            { text: "Emily has 50p, and Isla has £1 and 20p. Who has got more money?", n1: "Emily", v1: 0.5, n2: "Isla", v2: 1.2, d: ["Isla has", "more", "money", "than Emily"] },
+            { text: "Charlie has £3, and Alfie has £2 and 90p. Who has got more money?", n1: "Charlie", v1: 3.0, n2: "Alfie", v2: 2.9, d: ["Charlie has", "more", "money", "than Alfie"] },
+            { text: "Poppy has £1 and 30p, and Grace has 10p. Who has got more money?", n1: "Poppy", v1: 1.3, n2: "Grace", v2: 0.1, d: ["Poppy has", "more", "money", "than Grace"] },
+            { text: "Thomas has £2 and 20p, and Archie has £2. Who has got more money?", n1: "Thomas", v1: 2.2, n2: "Archie", v2: 2.0, d: ["Thomas has", "more", "money", "than Archie"] },
+            { text: "Lily has £2 and 40p, and Freya has £2 and 60p. Who has got more money?", n1: "Lily", v1: 2.4, n2: "Freya", v2: 2.6, d: ["Freya has", "more", "money", "than Lily"] },
+            { text: "Henry has £3 and 20p, and William has £3 and 80p. Who has got more money?", n1: "Henry", v1: 3.2, n2: "William", v2: 3.8, d: ["William has", "more", "money", "than Henry"] }
         ];
 
         let currentIndex = 0;
@@ -131,13 +131,13 @@
                 <div id="grey-block" class="bg-slate-100 border border-slate-200 rounded-2xl p-5 flex flex-col gap-4 shadow-inner shrink-0 my-auto">
 
                     <div class="flex flex-row items-center gap-3">
-                        <span class="text-sm text-slate-700 font-medium">How much money does ${t.n1} have?</span>
+                        <span class="text-sm text-slate-700 font-medium">How much money has ${t.n1} got?</span>
                         <input type="number" step="0.01" id="in1" class="w-16 h-8 border border-slate-300 rounded-md bg-white text-center text-sm font-semibold focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all text-slate-800" autocomplete="off">
                         <span class="text-sm text-slate-700 font-medium">pounds</span>
                     </div>
 
                     <div class="flex flex-row items-center gap-3">
-                        <span class="text-sm text-slate-700 font-medium">How much money does ${t.n2} have?</span>
+                        <span class="text-sm text-slate-700 font-medium">How much money has ${t.n2} got?</span>
                         <input type="number" step="0.01" id="in2" class="w-16 h-8 border border-slate-300 rounded-md bg-white text-center text-sm font-semibold focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition-all text-slate-800" autocomplete="off">
                         <span class="text-sm text-slate-700 font-medium">pounds</span>
                     </div>
@@ -292,7 +292,7 @@
                 fb.innerHTML = `
                     <div class="flex items-center gap-1.5 animate-pop text-rose-600">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M6 18L18 6M6 6l12 12"></path></svg>
-                        <span>There are mistakes!</span>
+                        <span>Not quite – have another go!</span>
                     </div>
                 `;
             }
@@ -329,8 +329,8 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7"></path>
                         </svg>
                     </div>
-                    <h2 class="text-2xl font-bold text-slate-800">Great job!</h2>
-                    <p class="text-sm text-slate-600 font-medium">All 10 tasks completed successfully.</p>
+                    <h2 class="text-2xl font-bold text-slate-800">Well done!</h2>
+                    <p class="text-sm text-slate-600 font-medium">You've finished all 10 tasks.</p>
                     <button onclick="location.reload()" class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-3 px-8 rounded-xl transition-colors shadow-sm active:scale-95">
                         Start again
                     </button>
