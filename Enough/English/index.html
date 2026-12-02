@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Is there enough money?</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #FFF3E0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            /* Turn off default browser gestures so dragging works well on mobiles */
+            touch-action: none; 
+            user-select: none;
+        }
+
+        .board {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 550px;
+            position: relative;
+        }
+
+        /* Game screen */
+        #game-screen {
+            display: block;
+        }
+
+        /* End screen (hidden at first) */
+        #end-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 10px;
+        }
+
+        .progress-text {
+            font-size: 1.4rem;
+            color: #1976D2;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background-color: #E3F2FD;
+            padding: 8px 20px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            color: #555;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        /* Shop */
+        .store-area {
+            background-color: #E3F2FD;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-height: 80px;
+        }
+
+        .item-emoji {
+            font-size: 3.5rem;
+            background: white;
+            padding: 10px;
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .coin-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            flex-grow: 1;
+            min-height: 60px;
+        }
+
+        /* Purse */
+        .wallet-area {
+            background-color: #E8F5E9;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-height: 80px;
+        }
+
+        .wallet-emoji {
+            font-size: 3.5rem;
+        }
+
+        .coin-slot {
+            width: 55px;
+            height: 55px;
+            border: 3px dashed #90CAF9;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .coin {
+            width: 55px;
+            height: 55px;
+            background-color: #FFD54F;
+            border: 3px solid #FFA000;
+            border-radius: 50%;
+            box-shadow: inset 0 -4px 0 rgba(255, 160, 0, 0.4), 0 4px 6px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #E65100;
+            cursor: grab;
+            touch-action: none; 
+            z-index: 10;
+        }
+
+        .coin:active {
+            cursor: grabbing;
+        }
+
+        /* Buttons */
+        .button-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            font-size: 1.6rem;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-yes { background-color: #4CAF50; color: white; box-shadow: 0 6px 0 #2E7D32; }
+        .btn-no { background-color: #F44336; color: white; box-shadow: 0 6px 0 #C62828; }
+        .btn:active { transform: translateY(6px); box-shadow: none; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        #feedback-icon { font-size: 3rem; height: 60px; margin-top: 5px; }
+
+        #next-btn {
+            font-size: 1.5rem;
+            padding: 10px 40px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #1565C0;
+            display: none;
+            margin: 0 auto;
+        }
+        #next-btn:active { transform: translateY(5px); box-shadow: none; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+        }
+        .shake { animation: shake 0.4s; }
+
+        @keyframes pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .pop { animation: pop 0.4s ease-out; }
+        .feedback-text { font-size: 1.6rem; font-weight: bold; color: #333; }
+
+        /* End screen styles */
+        .end-title {
+            font-size: 2.5rem;
+            color: #4CAF50;
+            margin-bottom: 20px;
+            animation: pop 0.6s ease-out;
+        }
+        
+        .stars-container {
+            font-size: 4rem;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+        }
+        
+        @keyframes starJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.2); }
+        }
+        
+        .star { animation: starJump 1s infinite; }
+        .star:nth-child(2) { animation-delay: 0.2s; }
+        .star:nth-child(3) { animation-delay: 0.4s; }
+
+        .btn-restart {
+            background-color: #FF9800;
+            color: white;
+            box-shadow: 0 6px 0 #F57C00;
+            font-size: 1.8rem;
+            padding: 15px 40px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="board">
+        <div id="game-screen">
+            <div class="progress-text" id="progress-indicator">Question 1 / 15</div>
+
+            <div class="section-title">Shop 🏷️</div>
+            <div class="store-area">
+                <div class="item-emoji" id="store-item">🍎</div>
+                <div class="coin-row" id="price-container">
+                    <!-- Price slots go here -->
+                </div>
+            </div>
+
+            <div class="section-title">My purse 👛</div>
+            <div class="wallet-area" id="wallet-dropzone">
+                <div class="wallet-emoji">👛</div>
+                <div class="coin-row" id="wallet-container">
+                    <!-- Coins go here -->
+                </div>
+            </div>
+
+            <div class="section-title">Is there enough? 🤔</div>
+            <div class="button-container">
+                <button class="btn btn-yes" id="btn-yes" onclick="checkAnswer(true)">✅ Yes</button>
+                <button class="btn btn-no" id="btn-no" onclick="checkAnswer(false)">❌ No</button>
+            </div>
+
+            <div id="feedback-icon"></div>
+            <button id="next-btn" onclick="nextQuestion()">Next ➡️</button>
+        </div>
+
+        <div id="end-screen">
+            <div class="end-title">Well done! 🎉</div>
+            <div class="stars-container">
+                <div class="star">⭐</div>
+                <div class="star">🌟</div>
+                <div class="star">⭐</div>
+            </div>
+            <p class="feedback-text" style="margin-bottom: 30px;">You've finished all 15 tasks!</p>
+            <button class="btn btn-restart" onclick="startGame()">Play again 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        const items = ['🍎', '🧸', '🚗', '🍦', '⚽', '🎨', '🧩', '🎈', '📚', '🚂'];
+        const TOTAL_QUESTIONS = 15;
+        
+        let currentQuestion = 1;
+        let price = 0;
+        let money = 0;
+        let isClickable = true;
+
+        // Variables for dragging
+        let activeCoin = null;
+        let shiftX = 0;
+        let shiftY = 0;
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function startGame() {
+            currentQuestion = 1;
+            document.getElementById('game-screen').style.display = 'block';
+            document.getElementById('end-screen').style.display = 'none';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isClickable = true;
+            
+            // Update the progress indicator
+            document.getElementById('progress-indicator').innerText = `Question ${currentQuestion} / ${TOTAL_QUESTIONS}`;
+
+            // Reset the UI
+            document.getElementById('feedback-icon').innerHTML = '';
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('btn-yes').disabled = false;
+            document.getElementById('btn-no').disabled = false;
+
+            // Pick a random item
+            const randomItem = items[Math.floor(Math.random() * items.length)];
+            document.getElementById('store-item').innerText = randomItem;
+
+            // Generate the price and amount of money (1 to 5)
+            price = getRandomInt(1, 5);
+            money = getRandomInt(1, 5);
+
+            // Draw the price slots (empty)
+            const priceContainer = document.getElementById('price-container');
+            priceContainer.innerHTML = '';
+            for (let i = 0; i < price; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'coin-slot';
+                priceContainer.appendChild(slot);
+            }
+
+            // Draw the coins in the purse
+            const walletContainer = document.getElementById('wallet-container');
+            walletContainer.innerHTML = '';
+            for (let i = 0; i < money; i++) {
+                const coin = document.createElement('div');
+                coin.className = 'coin';
+                // Add a pointer handler to start dragging
+                coin.addEventListener('pointerdown', startDrag);
+                walletContainer.appendChild(coin);
+            }
+        }
+
+        function startDrag(e) {
+            if (!isClickable) return;
+            activeCoin = e.target;
+            
+            // Stop default browser behaviour (scroll, zoom)
+            e.preventDefault();
+            // Capture the pointer so events reach the coin even if the cursor leaves it
+            activeCoin.setPointerCapture(e.pointerId);
+
+            const rect = activeCoin.getBoundingClientRect();
+            shiftX = e.clientX - rect.left;
+            shiftY = e.clientY - rect.top;
+
+            // Change the style so the coin moves freely on top of everything
+            activeCoin.style.position = 'fixed';
+            activeCoin.style.zIndex = 1000;
+            document.body.appendChild(activeCoin);
+
+            moveAt(e.clientX, e.clientY);
+        }
+
+        function moveAt(clientX, clientY) {
+            if (!activeCoin) return;
+            activeCoin.style.left = clientX - shiftX + 'px';
+            activeCoin.style.top = clientY - shiftY + 'px';
+        }
+
+        document.addEventListener('pointermove', function(e) {
+            if (!activeCoin) return;
+            moveAt(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('pointerup', function(e) {
+            if (!activeCoin) return;
+
+            // Hide the coin briefly to find which element it was dropped on
+            activeCoin.style.display = 'none';
+            let elemBelow = document.elementFromPoint(e.clientX, e.clientY);
+            activeCoin.style.display = 'flex';
+
+            if (elemBelow) {
+                let droppableSlot = elemBelow.closest('.coin-slot');
+
+                if (droppableSlot && droppableSlot.children.length === 0) {
+                    // Dropped on an empty slot
+                    droppableSlot.appendChild(activeCoin);
+                } else {
+                    // Dropped anywhere else or slot is full: back to the purse
+                    document.getElementById('wallet-container').appendChild(activeCoin);
+                }
+            } else {
+                document.getElementById('wallet-container').appendChild(activeCoin);
+            }
+
+            // Release the pointer
+            if(activeCoin.hasPointerCapture(e.pointerId)) {
+                activeCoin.releasePointerCapture(e.pointerId);
+            }
+
+            // Reset positioning styles
+            activeCoin.style.position = 'static';
+            activeCoin.style.left = 'auto';
+            activeCoin.style.top = 'auto';
+            activeCoin.style.zIndex = '10';
+            activeCoin = null;
+        });
+
+        function checkAnswer(choseEnough) {
+            if (!isClickable) return;
+
+            const actuallyEnough = money >= price;
+            const isCorrect = choseEnough === actuallyEnough;
+            
+            const feedback = document.getElementById('feedback-icon');
+
+            if (isCorrect) {
+                // Correct answer
+                feedback.innerHTML = '<div class="pop"><span class="feedback-text">🌟 Correct!</span></div>';
+                document.getElementById('next-btn').style.display = 'block';
+                
+                // Lock the buttons and dragging until the next question
+                isClickable = false;
+                document.getElementById('btn-yes').disabled = true;
+                document.getElementById('btn-no').disabled = true;
+            } else {
+                // Wrong answer
+                feedback.innerHTML = '<span class="feedback-text">❌ Have another go</span>';
+                
+                // Shake the board
+                const board = document.querySelector('#game-screen');
+                board.classList.remove('shake');
+                void board.offsetWidth; // Force a reflow
+                board.classList.add('shake');
+                
+                setTimeout(() => {
+                    if (isClickable) feedback.innerHTML = ''; 
+                }, 1500);
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            
+            if (currentQuestion > TOTAL_QUESTIONS) {
+                // Show the end screen once all questions are done
+                document.getElementById('game-screen').style.display = 'none';
+                document.getElementById('end-screen').style.display = 'flex';
+            } else {
+                // Load the next question
+                loadQuestion();
+            }
+        }
+
+        // Start the game when the page loads
+        window.onload = startGame;
+    </script>
+</body>
+</html>
