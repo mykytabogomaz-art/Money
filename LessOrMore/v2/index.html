@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>More or Less?</title>
+    <!-- Nunito font import -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f1faf5; /* Light mint background */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        #counter {
+            font-size: 1.2rem;
+            color: #64748B;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        #question {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: #263345;
+            margin-bottom: 2rem;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 20px;
+            align-items: flex-end;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            position: relative;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            justify-content: flex-start;
+            width: 200px;
+            height: 280px;
+            background-color: #FFFFFF;
+            border-radius: 20px;
+            padding: 20px;
+            box-sizing: border-box;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+            cursor: pointer;
+            border: 4px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .card:active {
+            transform: scale(0.97);
+        }
+
+        .card.correct {
+            border-color: #2ecc71;
+        }
+
+        .blocks-container {
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            justify-content: flex-start;
+            transition: opacity 0.3s;
+        }
+
+        .card.correct .blocks-container {
+            opacity: 0.3;
+        }
+
+        .check-mark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: none;
+            width: 70px;
+            height: 70px;
+            background-color: #42d77d;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1), inset 0 -4px 0 rgba(0,0,0,0.1);
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        .card.correct .check-mark {
+            display: flex;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .check-mark::after {
+            content: '';
+            width: 20px;
+            height: 40px;
+            border: solid white;
+            border-width: 0 6px 6px 0;
+            transform: rotate(45deg);
+            margin-top: -10px;
+            border-radius: 2px;
+        }
+
+        .block {
+            width: 150px;
+            height: 38px;
+            background-color: #4a8ff6;
+            border-radius: 8px;
+            margin-top: 4px;
+            box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0,0,0,0.1);
+            opacity: 0;
+            transform: scale(0.5) translateY(20px);
+            animation: blockAppear 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes blockAppear {
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .bottom-area {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #next-btn {
+            font-family: 'Nunito', sans-serif;
+            font-size: 1.8rem;
+            padding: 12px 45px;
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 800;
+            box-shadow: 0 6px 0 #27ae60;
+            display: none;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        #next-btn:active {
+            transform: translateY(6px);
+            box-shadow: none;
+        }
+
+        #feedback-icon {
+            font-size: 3rem;
+            display: none;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-8px); }
+        }
+        .shake { animation: shake 0.4s; }
+
+        .finish-screen {
+            font-size: 3rem;
+            font-weight: 900;
+            color: #2ecc71;
+            text-align: center;
+            margin-top: 20vh;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="counter">Task 1 of 15</div>
+    <div id="question">Which is LESS?</div>
+
+    <div class="game-container" id="game-container">
+        <div class="card" id="card-left" onclick="checkAnswer('left')">
+            <div class="check-mark"></div>
+            <div class="blocks-container" id="blocks-left"></div>
+        </div>
+        <div class="card" id="card-right" onclick="checkAnswer('right')">
+            <div class="check-mark"></div>
+            <div class="blocks-container" id="blocks-right"></div>
+        </div>
+    </div>
+
+    <div class="bottom-area">
+        <div id="feedback-icon"></div>
+        <button id="next-btn" onclick="initGame()">Next ➔</button>
+    </div>
+
+    <script>
+        let leftCount = 0;
+        let rightCount = 0;
+        let currentMode = 'less';
+        let isClickable = true;
+
+        let currentQuestion = 0;
+        const totalQuestions = 15;
+
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function initGame() {
+            currentQuestion++;
+
+            if (currentQuestion > totalQuestions) {
+                document.body.innerHTML = '<div class="finish-screen">🎉 Well done!<br>All tasks completed!</div>';
+                return;
+            }
+
+            document.getElementById('counter').innerText = `Task ${currentQuestion} of ${totalQuestions}`;
+            isClickable = true;
+
+            document.getElementById('next-btn').style.display = 'none';
+            document.getElementById('feedback-icon').style.display = 'none';
+            document.getElementById('feedback-icon').innerHTML = '';
+
+            const cardLeft = document.getElementById('card-left');
+            const cardRight = document.getElementById('card-right');
+            cardLeft.classList.remove('correct', 'shake');
+            cardRight.classList.remove('correct', 'shake');
+
+            currentMode = Math.random() > 0.5 ? 'more' : 'less';
+            const questionEl = document.getElementById('question');
+
+            if (currentMode === 'more') {
+                questionEl.innerHTML = 'Which is MORE?';
+            } else {
+                questionEl.innerHTML = 'Which is LESS?';
+            }
+
+            leftCount = getRandomInt(1, 5);
+            rightCount = getRandomInt(1, 5);
+
+            while (leftCount === rightCount) {
+                rightCount = getRandomInt(1, 5);
+            }
+
+            drawBlocks('blocks-left', leftCount);
+            drawBlocks('blocks-right', rightCount);
+        }
+
+        function drawBlocks(id, count) {
+            const container = document.getElementById(id);
+            container.innerHTML = '';
+
+            // Container is column-reverse: first element appears at the bottom.
+            for (let i = 0; i < count; i++) {
+                const block = document.createElement('div');
+                block.className = 'block';
+                block.style.animationDelay = `${i * 0.15}s`;
+                container.appendChild(block);
+            }
+        }
+
+        function checkAnswer(clickedSide) {
+            if (!isClickable) return;
+
+            let correctSide = '';
+            if (currentMode === 'more') {
+                correctSide = leftCount > rightCount ? 'left' : 'right';
+            } else {
+                correctSide = leftCount < rightCount ? 'left' : 'right';
+            }
+
+            const clickedCard = document.getElementById(`card-${clickedSide}`);
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const nextBtn = document.getElementById('next-btn');
+
+            if (clickedSide === correctSide) {
+                clickedCard.classList.add('correct');
+                feedbackIcon.style.display = 'none';
+                nextBtn.style.display = 'block';
+                isClickable = false;
+            } else {
+                clickedCard.classList.remove('shake');
+                void clickedCard.offsetWidth;
+                clickedCard.classList.add('shake');
+
+                feedbackIcon.innerHTML = '❌';
+                feedbackIcon.style.display = 'block';
+
+                setTimeout(() => {
+                    feedbackIcon.style.display = 'none';
+                }, 1000);
+            }
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
