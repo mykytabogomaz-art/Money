@@ -1,0 +1,526 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Чого більше чи менше</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Unbounded:wght@500;600;700&display=swap">
+<style>
+/* Макет: одна колонка. Зверху питання, під ним два блоки з предметами (кожен в один ряд, однакового розміру,
+   щоб кількість можна було порівняти поглядом), потім поле для відповіді і кнопка «Перевірити». */
+:root {
+  --bg: #EDF2FB;
+  --surface: #FFFFFF;
+  --surface-2: #F1F5FC;
+  --ink: #1B2547;
+  --muted: #55608A;
+  --line: #D3DCEE;
+  --accent: #3A57D6;
+  --accent-ink: #FFFFFF;
+  --more: #0C8A5E;
+  --more-soft: #DDF5EA;
+  --on-more: #FFFFFF;
+  --less: #C73E25;
+  --sun: #FFBE2E;
+  --warn-soft: #FFF1D6;
+  --warn-line: #D99100;
+  --font-display: 'Unbounded', 'Trebuchet MS', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1530;
+    --surface: #17214A;
+    --surface-2: #1F2B5E;
+    --ink: #EEF1FF;
+    --muted: #A5B0D8;
+    --line: #2E3B74;
+    --accent: #7C94FF;
+    --accent-ink: #0E1530;
+    --more: #3DDC9E;
+    --more-soft: #0F3B34;
+    --on-more: #0E1530;
+    --less: #FF8A70;
+    --sun: #FFC94D;
+    --warn-soft: #4A3B17;
+    --warn-line: #FFC94D;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1530;
+  --surface: #17214A;
+  --surface-2: #1F2B5E;
+  --ink: #EEF1FF;
+  --muted: #A5B0D8;
+  --line: #2E3B74;
+  --accent: #7C94FF;
+  --accent-ink: #0E1530;
+  --more: #3DDC9E;
+  --more-soft: #0F3B34;
+  --on-more: #0E1530;
+  --less: #FF8A70;
+  --sun: #FFC94D;
+  --warn-soft: #4A3B17;
+  --warn-line: #FFC94D;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+  padding-inline: 16px;
+  padding-block: 18px 24px;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font-family: inherit; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+/* Шапка і прогрес */
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+.stepcount { color: var(--muted); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.progress { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; }
+.seg { height: 8px; border-radius: 4px; background: var(--line); transition: background .25s; }
+.seg.done { background: var(--accent); }
+.seg.current { background: var(--sun); }
+
+.game { --cols: 10; display: flex; flex-direction: column; gap: 12px; }
+
+/* Питання */
+.prompt {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 6px 14px -6px rgba(14, 21, 48, .25);
+}
+.prompt-text { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 7vw, 30px); line-height: 1.2; }
+.prompt-text.more b { color: var(--more); }
+.prompt-text.less b { color: var(--less); }
+
+/* Блоки з предметами */
+.panel { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px; container-type: inline-size; }
+.cell {
+  aspect-ratio: 1; display: grid; place-items: center; overflow: hidden;
+  border-radius: 22%; background: var(--surface-2);
+  font-family: var(--font-emoji); font-size: min(34px, calc(64cqi / var(--cols))); line-height: 1;
+  color: var(--ink);
+}
+.cell.empty { background: transparent; border: 2px dashed var(--muted); opacity: .45; }
+.cell.enter { animation: pop .3s ease-out backwards; }
+@keyframes pop { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+
+.prompt-text.cond { font-size: clamp(18px, 5.2vw, 24px); }
+.prompt-text.q { margin-top: 6px; color: var(--accent); }
+#askPanel { display: flex; flex-direction: column; gap: 16px; }
+.counter { display: flex; flex-direction: column; gap: 8px; }
+.clabel { font-family: var(--font-display); font-weight: 700; font-size: 18px; text-align: center; }
+.cbtns { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.cbtn { width: 56px; height: 56px; border-radius: 16px; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-size: 32px; font-weight: 800; line-height: 1; }
+.cbtn:disabled { opacity: .35; cursor: default; }
+.cnum { min-width: 44px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 30px; font-variant-numeric: tabular-nums; }
+
+.panel.shake { animation: shake .4s; }
+@keyframes shake { 0%, 100% { translate: 0; } 20% { translate: -8px; } 40% { translate: 8px; } 60% { translate: -5px; } 80% { translate: 5px; } }
+
+/* Відповідь */
+.answer {
+  width: 100%; min-width: 0; padding: 12px 14px;
+  font-family: var(--font-body); font-weight: 800; font-size: 19px;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--ink);
+}
+.answer::placeholder { color: var(--muted); opacity: .75; font-weight: 700; font-size: 16px; }
+.answer:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+.answer.bad { border-color: var(--warn-line); }
+.answer.done { border-color: var(--more); background: var(--more-soft); }
+
+/* Пояснення під полем */
+#askPanel { display: flex; flex-direction: column; gap: 12px; }
+.howto { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.howto-title { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.howto p { margin: 0; font-size: 15px; font-weight: 700; }
+.howto-rule i { font-style: normal; color: var(--accent); font-weight: 800; padding-inline: 2px; }
+.howto-example { color: var(--muted); }
+.howto-example b { color: var(--ink); font-weight: 800; }
+
+/* Нижня панель: відгук і головна кнопка */
+.dock {
+  position: sticky; bottom: 0; z-index: 6;
+  display: flex; flex-direction: column; gap: 8px;
+  padding-block: 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); box-shadow: 0 -12px 14px 0 var(--bg);
+}
+.feedback { position: relative; overflow: hidden; border: 2px solid; border-radius: 16px; padding: 10px 14px; }
+.feedback.ok { background: var(--more-soft); border-color: var(--more); }
+.feedback.try { background: var(--warn-soft); border-color: var(--warn-line); }
+.fb-title { font-family: var(--font-display); font-weight: 600; font-size: 15px; }
+.fb-text { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
+.conf { position: absolute; top: -8px; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; animation: fall 1.1s ease-in forwards; }
+@keyframes fall { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), 130px) rotate(var(--rot)); opacity: 0; } }
+
+.main {
+  width: 100%; border: 0; border-radius: 16px; padding: 16px 20px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+  font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .02em;
+  transition: filter .15s, transform .1s;
+}
+.main:hover { filter: brightness(1.08); }
+.main:active { transform: translateY(1px); }
+.main.next { background: var(--more); color: var(--on-more); }
+
+/* Результат */
+.result { background: var(--surface); border: 2px solid var(--line); border-radius: 22px; padding: 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.result h2 { margin: 0; font-family: var(--font-display); font-size: 20px; letter-spacing: -0.01em; color: var(--ink); font-weight: 700; text-wrap: balance; }
+.score { font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 14vw, 64px); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.score-sub { margin: 0; color: var(--muted); font-weight: 800; }
+.stars { display: flex; flex-wrap: wrap; gap: 2px; }
+.star { font-size: 24px; line-height: 1; color: var(--line); }
+.star.on { color: var(--sun); }
+.result-msg { margin: 0; font-size: 17px; font-weight: 700; text-wrap: balance; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<main class="app">
+  <header class="top">
+    <h1>На скільки більше</h1>
+    <div class="stepcount" id="stepLabel">Завдання 1 з 15</div>
+  </header>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <div class="game" id="game">
+    <div class="prompt">
+      <p class="prompt-text cond" id="promptText"></p>
+      <p class="prompt-text q" id="promptQ"></p>
+    </div>
+
+    <section class="panel" id="askPanel" aria-label="Виклади предмети">
+      <div class="counter" id="ctrA">
+        <div class="clabel" id="labelA"></div>
+        <div class="cbtns">
+          <button type="button" class="cbtn" id="minusA" aria-label="Менше">−</button>
+          <span class="cnum" id="numA">0</span>
+          <button type="button" class="cbtn" id="plusA" aria-label="Більше">+</button>
+        </div>
+        <div class="grid" id="gridA" aria-hidden="true"></div>
+      </div>
+      <div class="counter" id="ctrB">
+        <div class="clabel" id="labelB"></div>
+        <div class="cbtns">
+          <button type="button" class="cbtn" id="minusB" aria-label="Менше">−</button>
+          <span class="cnum" id="numB">0</span>
+          <button type="button" class="cbtn" id="plusB" aria-label="Більше">+</button>
+        </div>
+        <div class="grid" id="gridB" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <div class="dock">
+      <div class="feedback" id="feedback" role="status" aria-live="polite" hidden>
+        <div class="fb-title" id="fbTitle"></div>
+        <p class="fb-text" id="fbText"></p>
+      </div>
+      <button type="button" class="main" id="btnMain">Перевірити</button>
+    </div>
+  </div>
+
+  <section class="result" id="result" hidden>
+    <h2>Усі 15 завдань пройдено!</h2>
+    <div class="score" id="score">0 з 15</div>
+    <p class="score-sub">правильно з першої спроби</p>
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <p class="result-msg" id="resultMsg"></p>
+    <button type="button" class="main" id="btnAgain">Грати ще раз</button>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // gen — родовий відмінок множини, stems — за чим розпізнаємо слово у відповіді дитини
+  var OBJ = {
+    dog:    { icon: '🐶', gen: 'собак',     stems: ['собак', 'пес', 'пси'] },
+    cat:    { icon: '🐱', gen: 'котів',     stems: ['кот', 'кіт', 'кішок', 'киц'] },
+    rabbit: { icon: '🐰', gen: 'зайців',    stems: ['зайц', 'зайч', 'кролик', 'кроль'] },
+    frog:   { icon: '🐸', gen: 'жаб',       stems: ['жаб'] },
+    duck:   { icon: '🦆', gen: 'качок',     stems: ['качок', 'качк', 'качеч'] },
+    banana: { icon: '🍌', gen: 'бананів',   stems: ['банан'] },
+    carrot: { icon: '🥕', gen: 'морквин',   stems: ['морк'] },
+    berry:  { icon: '🍓', gen: 'полуниць',  stems: ['полун', 'суниц'] },
+    cherry: { icon: '🍒', gen: 'вишень',    stems: ['виш'] },
+    lemon:  { icon: '🍋', gen: 'лимонів',   stems: ['лимон'] },
+    tree:   { icon: '🌳', gen: 'дерев',     stems: ['дерев'] },
+    mush:   { icon: '🍄', gen: 'грибів',    stems: ['гриб'] },
+    book:   { icon: '📕', gen: 'книжок',    stems: ['книж', 'книг'] },
+    pencil: { icon: '✏️', gen: 'олівців',   stems: ['олів'] },
+    house:  { icon: '🏠', gen: 'будинків',  stems: ['будин', 'будиночк'] },
+    bell:   { icon: '🔔', gen: 'дзвіночків', stems: ['дзвін'] },
+    cookie: { icon: '🍪', gen: 'печив',     stems: ['печив', 'печені'] }
+  };
+
+  // a, b — що в першому і другому блоці; na, nb — скільки; ask — що питаємо (more/less)
+  var TASKS = [
+    { place: 'В кімнаті було',   a: 'dog',    na: 3, b: 'cat',    d: 2 },
+    { place: 'На ставку було',   a: 'frog',   na: 4, b: 'duck',   d: 3 },
+    { place: 'У кошику було',    a: 'banana', na: 2, b: 'lemon',  d: 4 },
+    { place: 'У дворі було',     a: 'rabbit', na: 5, b: 'carrot', d: 3 },
+    { place: 'На столі було',    a: 'book',   na: 3, b: 'pencil', d: 2 },
+    { place: 'У мисці було',     a: 'cherry', na: 4, b: 'berry',  d: 5 },
+    { place: 'У селі було',      a: 'tree',   na: 2, b: 'house',  d: 6 },
+    { place: 'У кошику було',    a: 'mush',   na: 6, b: 'berry',  d: 3 },
+    { place: 'У дворі було',     a: 'cat',    na: 5, b: 'rabbit', d: 4 },
+    { place: 'На ставку було',   a: 'duck',   na: 7, b: 'frog',   d: 2 },
+    { place: 'У кошику було',    a: 'lemon',  na: 6, b: 'banana', d: 3 },
+    { place: 'На полиці було',   a: 'pencil', na: 4, b: 'book',   d: 5 },
+    { place: 'У дворі було',     a: 'dog',    na: 6, b: 'duck',   d: 4 },
+    { place: 'У селі було',      a: 'house',  na: 3, b: 'tree',   d: 7 },
+    { place: 'У кошику було',    a: 'carrot', na: 5, b: 'cherry', d: 4 }
+  ];
+  TASKS.forEach(function (t) { t.nb = t.na + t.d; });
+  // f1 — один, f2 — 2–4, nom — підпис над кнопками, gen — родовий множини
+  var FORMS = {
+    dog:    { f1: 'собака',  f2: 'собаки',  nom: 'Собаки' },
+    cat:    { f1: 'кіт',     f2: 'коти',    nom: 'Коти' },
+    rabbit: { f1: 'заєць',   f2: 'зайці',   nom: 'Зайці' },
+    frog:   { f1: 'жаба',    f2: 'жаби',    nom: 'Жаби' },
+    duck:   { f1: 'качка',   f2: 'качки',   nom: 'Качки' },
+    banana: { f1: 'банан',   f2: 'банани',  nom: 'Банани' },
+    carrot: { f1: 'морквина', f2: 'морквини', nom: 'Морквини' },
+    berry:  { f1: 'полуниця', f2: 'полуниці', nom: 'Полуниці' },
+    cherry: { f1: 'вишня',   f2: 'вишні',   nom: 'Вишні' },
+    lemon:  { f1: 'лимон',   f2: 'лимони',  nom: 'Лимони' },
+    tree:   { f1: 'дерево',  f2: 'дерева',  nom: 'Дерева' },
+    mush:   { f1: 'гриб',    f2: 'гриби',   nom: 'Гриби' },
+    book:   { f1: 'книжка',  f2: 'книжки',  nom: 'Книжки' },
+    pencil: { f1: 'олівець', f2: 'олівці',  nom: 'Олівці' },
+    house:  { f1: 'будинок', f2: 'будинки', nom: 'Будинки' }
+  };
+  function counted(key, n) {
+    var m10 = n % 10, m100 = n % 100;
+    var f = (m10 === 1 && m100 !== 11) ? FORMS[key].f1
+      : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? FORMS[key].f2
+      : OBJ[key].gen;
+    return n + ' ' + f;
+  }
+  var PRAISE = ['Молодець!', 'Чудово!', 'Правильно!', 'Так тримати!', 'Супер!'];
+
+  /*JUDGE*/
+  function rightSide(t) { return (t.ask === 'more') === (t.na > t.nb) ? 'a' : 'b'; }
+  function diffOf(t) { return Math.abs(t.na - t.nb); }
+  function hasStem(s, key) {
+    return OBJ[key].stems.some(function (st) { return s.indexOf(st) >= 0; });
+  }
+  // Очікуємо речення: «чого» на «скільки» більше/менше, ніж «чого».
+  // Повертає: ok, empty, no-nizh, wrong-object, no-object, no-second, no-number, bad-number, no-dir, bad-dir, no-comma
+  function judge(raw, t) {
+    var s = String(raw).toLowerCase().replace(/[’ʼ'`]/g, '').replace(/\s+/g, ' ').trim();
+    if (!s) return 'empty';
+    var i = s.indexOf('ніж');
+    if (i < 0) return 'no-nizh';
+    var before = s.slice(0, i), after = s.slice(i + 3);
+    var side = rightSide(t), other = side === 'a' ? 'b' : 'a';
+    if (hasStem(before, t[other]) || hasStem(after, t[side])) return 'wrong-object';
+    if (!hasStem(before, t[side])) return 'no-object';
+    if (!hasStem(after, t[other])) return 'no-second';
+    var nums = s.match(/\d+/g) || [];
+    if (!nums.length) return 'no-number';
+    if (nums.length > 1 || parseInt(nums[0], 10) !== diffOf(t)) return 'bad-number';
+    var hasMore = before.indexOf('більше') >= 0, hasLess = before.indexOf('менше') >= 0;
+    if (!hasMore && !hasLess) return 'no-dir';
+    if (hasMore && hasLess) return 'bad-dir';
+    if ((hasMore && t.ask !== 'more') || (hasLess && t.ask !== 'less')) return 'bad-dir';
+    if (before.replace(/\s+$/, '').slice(-1) !== ',') return 'no-comma';
+    return 'ok';
+  }
+  /*END*/
+
+  function $(id) { return document.getElementById(id); }
+  var el = {
+    stepLabel: $('stepLabel'), progress: $('progress'), game: $('game'),
+    promptText: $('promptText'), gridA: $('gridA'), gridB: $('gridB'),
+    askPanel: $('askPanel'), answer: $('answer'),
+    feedback: $('feedback'), fbTitle: $('fbTitle'), fbText: $('fbText'),
+    btnMain: $('btnMain'), result: $('result'), score: $('score'), stars: $('stars'),
+    resultMsg: $('resultMsg'), btnAgain: $('btnAgain')
+  };
+
+  var idx = 0, attempts = 0, locked = false, results = [], cur = TASKS[0];
+
+  var segs = [];
+  TASKS.forEach(function () {
+    var s = document.createElement('span');
+    s.className = 'seg';
+    el.progress.appendChild(s);
+    segs.push(s);
+  });
+
+  // n предметів, решта до total — порожні рамки, щоб в обох блоках було однакова кількість клітинок
+  function fill(grid, key, n, total) {
+    grid.replaceChildren();
+    for (var i = 0; i < total; i++) {
+      var c = document.createElement('div');
+      if (i < n) {
+        c.className = 'cell' + (reduce ? '' : ' enter');
+        if (!reduce) c.style.animationDelay = (i * 25) + 'ms';
+        var s = document.createElement('span');
+        s.textContent = OBJ[key].icon;
+        c.appendChild(s);
+      } else {
+        c.className = 'cell empty';
+      }
+      grid.appendChild(c);
+    }
+  }
+
+  function setMain(state) {
+    el.btnMain.dataset.state = state;
+    el.btnMain.textContent = state === 'check' ? 'Перевірити' : state === 'next' ? 'Далі →' : 'Подивитись результат';
+    el.btnMain.classList.toggle('next', state !== 'check');
+  }
+  function hideFeedback() { el.feedback.hidden = true; }
+  function showFeedback(kind, title, text) {
+    var f = el.feedback;
+    f.hidden = false;
+    f.className = 'feedback ' + kind;
+    el.fbTitle.textContent = title;
+    el.fbText.textContent = text;
+    el.fbText.hidden = !text;
+  }
+  function burst() {
+    if (reduce) return;
+    var colors = ['var(--sun)', 'var(--accent)', 'var(--more)', 'var(--less)'];
+    for (var i = 0; i < 18; i++) {
+      var p = document.createElement('i');
+      p.className = 'conf';
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = colors[i % 4];
+      p.style.animationDelay = (Math.random() * 0.2) + 's';
+      p.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 540 - 270) + 'deg');
+      el.feedback.appendChild(p);
+      (function (q) { setTimeout(function () { q.remove(); }, 1500); })(p);
+    }
+  }
+  function shake(node) {
+    if (reduce) return;
+    node.classList.remove('shake');
+    void node.offsetWidth;
+    node.classList.add('shake');
+  }
+
+  var cnt = [0, 0];
+  var MAXN = 10;
+  function render(side, animateLast) {
+    var grid = side ? el.gridB : el.gridA, key = side ? cur.b : cur.a, n = cnt[side];
+    fill(grid, key, n, MAXN);
+    if (!animateLast) grid.querySelectorAll('.enter').forEach(function (c) { c.classList.remove('enter'); });
+    $(side ? 'numB' : 'numA').textContent = n;
+    $(side ? 'minusB' : 'minusA').disabled = locked || n <= 0;
+    $(side ? 'plusB' : 'plusA').disabled = locked || n >= MAXN;
+  }
+  function change(side, delta) {
+    if (locked) return;
+    var n = cnt[side] + delta;
+    if (n < 0 || n > MAXN) return;
+    cnt[side] = n;
+    render(side, false);
+    el.askPanel.classList.remove('shake');
+    hideFeedback();
+  }
+  $('minusA').addEventListener('click', function () { change(0, -1); });
+  $('plusA').addEventListener('click', function () { change(0, 1); });
+  $('minusB').addEventListener('click', function () { change(1, -1); });
+  $('plusB').addEventListener('click', function () { change(1, 1); });
+
+  function showTask() {
+    cur = TASKS[idx];
+    attempts = 0; locked = false;
+    cnt = [0, 0];
+    $('labelA').textContent = FORMS[cur.a].nom;
+    $('labelB').textContent = FORMS[cur.b].nom;
+    render(0, false); render(1, false);
+    el.promptText.textContent = cur.place + ' ' + counted(cur.a, cur.na) + ', а ' + OBJ[cur.b].gen +
+      ' на ' + cur.d + ' більше, ніж ' + OBJ[cur.a].gen + '.';
+    $('promptQ').textContent = 'Скільки було ' + OBJ[cur.b].gen + '?';
+    el.stepLabel.textContent = 'Завдання ' + (idx + 1) + ' з ' + TASKS.length;
+    segs.forEach(function (s, i) { s.className = 'seg' + (i < idx ? ' done' : i === idx ? ' current' : ''); });
+    hideFeedback();
+    setMain('check');
+  }
+
+  function check() {
+    if (locked) return;
+    if (cnt[0] === 0 && cnt[1] === 0) {
+      showFeedback('try', 'Виклади предмети', 'Натискай + у блоках, щоб додати предмети.');
+      return;
+    }
+    attempts++;
+    if (cnt[0] === cur.na && cnt[1] === cur.nb) {
+      locked = true;
+      results[idx] = attempts === 1;
+      render(0, false); render(1, false);
+      showFeedback('ok', PRAISE[Math.floor(Math.random() * PRAISE.length)], '');
+      burst();
+      setMain(idx === TASKS.length - 1 ? 'finish' : 'next');
+      return;
+    }
+    shake(el.askPanel);
+    if (cnt[0] !== cur.na) showFeedback('try', 'Перевір перший блок', 'У умові сказано, скільки було ' + OBJ[cur.a].gen + '. Постав стільки.');
+    else if (cnt[1] <= cnt[0]) showFeedback('try', 'Спробуй ще раз', OBJ[cur.b].gen.charAt(0).toUpperCase() + OBJ[cur.b].gen.slice(1) + ' має бути більше, ніж ' + OBJ[cur.a].gen + '.');
+    else showFeedback('try', 'Порахуй ще раз', 'Подивись уважно: на ' + cur.d + ' більше, ніж ' + OBJ[cur.a].gen + '.');
+  }
+
+  function finish() {
+    var score = results.filter(Boolean).length;
+    segs.forEach(function (s) { s.className = 'seg done'; });
+    el.stepLabel.textContent = 'Готово!';
+    el.game.hidden = true;
+    el.result.hidden = false;
+    el.score.textContent = score + ' з ' + TASKS.length;
+    el.stars.replaceChildren();
+    results.forEach(function (r) {
+      var s = document.createElement('span');
+      s.className = 'star' + (r ? ' on' : '');
+      s.textContent = '★';
+      el.stars.appendChild(s);
+    });
+    el.resultMsg.textContent = score >= 13
+      ? 'Ти справжній чемпіон з порівнянь!'
+      : score >= 9
+        ? 'Чудовий результат! Зіграй ще раз, і буде ще краще.'
+        : 'Гарна спроба! З кожною грою стає легше.';
+    window.scrollTo({ top: 0 });
+  }
+
+  function restart() {
+    idx = 0; results = [];
+    el.result.hidden = true;
+    el.game.hidden = false;
+    showTask();
+    window.scrollTo({ top: 0 });
+  }
+
+  el.btnAgain.addEventListener('click', restart);
+  el.btnMain.addEventListener('click', function () {
+    var st = el.btnMain.dataset.state;
+    if (st === 'check') check();
+    else if (st === 'next') { idx++; showTask(); window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); }
+    else finish();
+  });
+
+  showTask();
+})();
+</script>
+
+</body></html>
