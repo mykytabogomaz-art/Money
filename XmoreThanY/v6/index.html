@@ -112,9 +112,10 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
   font-family: var(--font-emoji); font-size: min(34px, calc(64cqi / var(--cols))); line-height: 1;
   color: var(--ink);
 }
-#gridA, #gridB { align-content: start; min-height: 46px; padding: 5px; border: 3px solid var(--accent); border-radius: 18px; background: var(--surface); }
+#gridA, #gridB { align-content: start; padding: 5px; border: 3px solid var(--accent); border-radius: 18px; background: var(--surface); }
 #ctrB #gridB { border-color: var(--more); }
 .ansbox { display: flex; flex-direction: column; gap: 6px; }
+.cell.empty { background: transparent; }
 .cell.enter { animation: pop .3s ease-out backwards; }
 @keyframes pop { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
 
@@ -227,10 +228,6 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
 
     <section class="panel ansbox" id="ansPanel">
       <input id="answer" class="answer" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="60" placeholder="Напиши відповідь" aria-label="Твоя відповідь">
-      <div class="howto" id="howto">
-        <div class="howto-title">Як писати відповідь</div>
-        <p class="howto-example">Наприклад: <b id="exA"></b> або <b id="exB"></b></p>
-      </div>
     </section>
 
     <div class="dock">
@@ -428,7 +425,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
   var MAXN = 10;
   function render(side, animateLast) {
     var grid = side ? el.gridB : el.gridA, key = side ? cur.b : cur.a, n = cnt[side];
-    fill(grid, key, n, n);
+    fill(grid, key, n, MAXN);
     if (!animateLast) grid.querySelectorAll('.enter').forEach(function (c) { c.classList.remove('enter'); });
     $(side ? 'numB' : 'numA').textContent = n;
     $(side ? 'minusB' : 'minusA').disabled = locked || n <= 0;
@@ -459,8 +456,6 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
     el.promptText.textContent = pl + ' було ' + counted(cur.a, cur.na) + ', а ' + OBJ[cur.b].gen +
       ' на ' + cur.d + ' більше, ніж ' + OBJ[cur.a].gen + '.';
     $('promptQ').textContent = 'Скільки ' + OBJ[cur.b].gen + ' ' + cur.place + '?';
-    $('exA').textContent = '… ' + OBJ[cur.b].gen;
-    $('exB').textContent = '… ' + OBJ[cur.b].gen + ' було ' + cur.place;
     el.answer.value = '';
     el.answer.readOnly = false;
     el.answer.className = 'answer';
