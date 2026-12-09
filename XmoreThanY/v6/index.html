@@ -73,38 +73,38 @@ body {
   font-size: 16px;
   line-height: 1.4;
   padding-inline: 16px;
-  padding-block: 18px 24px;
+  padding-block: 10px 16px;
   -webkit-tap-highlight-color: transparent;
 }
 button, input { font-family: inherit; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
-.app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
 
 /* Шапка і прогрес */
 .top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
 h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
 .stepcount { color: var(--muted); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
 .progress { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
-.seg { height: 8px; border-radius: 4px; background: var(--line); transition: background .25s; }
+.seg { height: 6px; border-radius: 4px; background: var(--line); transition: background .25s; }
 .seg.done { background: var(--accent); }
 .seg.current { background: var(--sun); }
 
-.game { --cols: 10; display: flex; flex-direction: column; gap: 12px; }
+.game { --cols: 10; display: flex; flex-direction: column; gap: 8px; }
 
 /* Питання */
 .prompt {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6;
   background: var(--surface); border: 2px solid var(--line); border-radius: 18px;
-  padding: 14px 16px;
+  padding: 10px 14px;
   box-shadow: 0 6px 14px -6px rgba(14, 21, 48, .25);
 }
-.prompt-text { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 7vw, 30px); line-height: 1.2; }
+.prompt-text { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(20px, 6vw, 26px); line-height: 1.2; }
 .prompt-text.more b { color: var(--more); }
 .prompt-text.less b { color: var(--less); }
 
 /* Блоки з предметами */
-.panel { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 14px; min-width: 0; }
+.panel { background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 10px; min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px; container-type: inline-size; }
 .cell {
   aspect-ratio: 1; display: grid; place-items: center; overflow: hidden;
@@ -112,29 +112,29 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
   font-family: var(--font-emoji); font-size: min(34px, calc(64cqi / var(--cols))); line-height: 1;
   color: var(--ink);
 }
-#gridA, #gridB { align-content: start; min-height: 84px; padding: 8px; border: 3px solid var(--accent); border-radius: 18px; background: var(--surface); }
+#gridA, #gridB { align-content: start; min-height: 46px; padding: 5px; border: 3px solid var(--accent); border-radius: 18px; background: var(--surface); }
 #ctrB #gridB { border-color: var(--more); }
-.ansbox { display: flex; flex-direction: column; gap: 10px; }
+.ansbox { display: flex; flex-direction: column; gap: 6px; }
 .cell.enter { animation: pop .3s ease-out backwards; }
 @keyframes pop { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
 
-.prompt-text.cond { font-size: clamp(18px, 5.2vw, 24px); }
-.prompt-text.q { margin-top: 6px; color: var(--accent); }
-#askPanel { display: flex; flex-direction: column; gap: 16px; }
-.counter { display: flex; flex-direction: column; gap: 8px; }
-.clabel { font-family: var(--font-display); font-weight: 700; font-size: 18px; text-align: center; }
-.cbtns { display: flex; align-items: center; justify-content: center; gap: 18px; }
-.cbtn { width: 56px; height: 56px; border-radius: 16px; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-size: 32px; font-weight: 800; line-height: 1; }
+.prompt-text.cond { font-size: clamp(16px, 4.6vw, 21px); }
+.prompt-text.q { margin-top: 4px; color: var(--accent); }
+.counter { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; }
+.counter .grid { grid-column: 1 / -1; }
+.clabel { font-family: var(--font-display); font-weight: 700; font-size: 18px; padding-left: 4px; }
+.cbtns { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.cbtn { width: 46px; height: 46px; border-radius: 14px; border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink); font-size: 28px; font-weight: 800; line-height: 1; }
 .cbtn:disabled { opacity: .35; cursor: default; }
-.cnum { min-width: 44px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 30px; font-variant-numeric: tabular-nums; }
+.cnum { min-width: 36px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; }
 
 .panel.shake { animation: shake .4s; }
 @keyframes shake { 0%, 100% { translate: 0; } 20% { translate: -8px; } 40% { translate: 8px; } 60% { translate: -5px; } 80% { translate: 5px; } }
 
 /* Відповідь */
 .answer {
-  width: 100%; min-width: 0; padding: 12px 14px;
-  font-family: var(--font-body); font-weight: 800; font-size: 19px;
+  width: 100%; min-width: 0; padding: 9px 12px;
+  font-family: var(--font-body); font-weight: 800; font-size: 18px;
   border: 2px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--ink);
 }
 .answer::placeholder { color: var(--muted); opacity: .75; font-weight: 700; font-size: 16px; }
@@ -143,10 +143,10 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
 .answer.done { border-color: var(--more); background: var(--more-soft); }
 
 /* Пояснення під полем */
-#askPanel { display: flex; flex-direction: column; gap: 12px; }
-.howto { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
-.howto-title { font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.howto p { margin: 0; font-size: 15px; font-weight: 700; }
+#askPanel { display: flex; flex-direction: column; gap: 10px; }
+.howto { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 12px; background: var(--surface-2); }
+.howto-title { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.howto p { margin: 0; font-size: 14px; font-weight: 700; }
 .howto-rule i { font-style: normal; color: var(--accent); font-weight: 800; padding-inline: 2px; }
 .howto-example { color: var(--muted); }
 .howto-example b { color: var(--ink); font-weight: 800; }
@@ -155,10 +155,10 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
 .dock {
   position: sticky; bottom: 0; z-index: 6;
   display: flex; flex-direction: column; gap: 8px;
-  padding-block: 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding-block: 6px calc(4px + env(safe-area-inset-bottom, 0px));
   background: var(--bg); box-shadow: 0 -12px 14px 0 var(--bg);
 }
-.feedback { position: relative; overflow: hidden; border: 2px solid; border-radius: 16px; padding: 10px 14px; }
+.feedback { position: relative; overflow: hidden; border: 2px solid; border-radius: 14px; padding: 7px 12px; }
 .feedback.ok { background: var(--more-soft); border-color: var(--more); }
 .feedback.try { background: var(--warn-soft); border-color: var(--warn-line); }
 .fb-title { font-family: var(--font-display); font-weight: 600; font-size: 15px; }
@@ -167,7 +167,7 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1
 @keyframes fall { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), 130px) rotate(var(--rot)); opacity: 0; } }
 
 .main {
-  width: 100%; border: 0; border-radius: 16px; padding: 16px 20px; cursor: pointer;
+  width: 100%; border: 0; border-radius: 14px; padding: 12px 18px; cursor: pointer;
   background: var(--accent); color: var(--accent-ink);
   font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .02em;
   transition: filter .15s, transform .1s;
