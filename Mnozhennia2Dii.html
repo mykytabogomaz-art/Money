@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Задачі на 2 дії: множення і віднімання</title>
+<meta name="claude:search" content="Тренажер для молодших школярів: п’ять задач на дві дії. Спочатку дитина множенням знаходить, скільки предметів було всього в однакових групах, потім відніманням — скільки залишилось після того, як діти частину з’їли. Умова з’являється по реченню, малюнок показує групи і з’їдені предмети, відповідь пишемо повним реченням.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&family=Unbounded:wght@500;600;700&display=swap">
+<style>
+/* VOICE: дружній зошит для 2 класу, як у задачах на 1 дію.
+   IDEA: аркуш задач, умова відкривається по реченню.
+   PICTURE: однакові групи предметів; з’їдені блякнуть і перекреслюються.
+   COLOUR and TYPE: ті самі кольори й шрифти (Unbounded + Nunito), що в оригіналі.
+   LAYOUT: одна колонка: умова, малюнок, розв’язок з двох дій, кнопка внизу. */
+:root {
+  --bg: #EDF2FB; --surface: #FFFFFF; --surface-2: #F1F5FC; --ink: #1B2547; --muted: #55608A;
+  --line: #D3DCEE; --accent: #3A57D6; --accent-ink: #FFFFFF; --more: #0C8A5E; --more-soft: #DDF5EA;
+  --on-more: #FFFFFF; --less: #C73E25; --less-soft: #FDE6E0; --sun: #FFBE2E; --warn-soft: #FFF1D6;
+  --warn-line: #D99100;
+  --font-display: 'Unbounded', 'Trebuchet MS', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1530; --surface: #17214A; --surface-2: #1F2B5E; --ink: #EEF1FF; --muted: #A5B0D8;
+    --line: #2E3B74; --accent: #7C94FF; --accent-ink: #0E1530; --more: #3DDC9E; --more-soft: #0F3B34;
+    --on-more: #0E1530; --less: #FF8A70; --less-soft: #4A2330; --sun: #FFC94D; --warn-soft: #4A3B17;
+    --warn-line: #FFC94D; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1530; --surface: #17214A; --surface-2: #1F2B5E; --ink: #EEF1FF; --muted: #A5B0D8;
+  --line: #2E3B74; --accent: #7C94FF; --accent-ink: #0E1530; --more: #3DDC9E; --more-soft: #0F3B34;
+  --on-more: #0E1530; --less: #FF8A70; --less-soft: #4A2330; --sun: #FFC94D; --warn-soft: #4A3B17;
+  --warn-line: #FFC94D; color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body);
+  font-size: 16px; line-height: 1.4; overflow-x: clip;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font-family: inherit; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.app { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+.stepcount { color: var(--muted); font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+.progress { display: grid; gap: 4px; }
+.seg { height: 8px; border-radius: 4px; background: var(--line); transition: background .25s; }
+.seg.done { background: var(--accent); }
+.seg.current { background: var(--sun); }
+
+.game { display: flex; flex-direction: column; gap: 12px; }
+.prompt {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px;
+  box-shadow: 0 6px 14px -6px rgba(14, 21, 48, .25);
+}
+.prompt-text { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(18px, 5.4vw, 24px); line-height: 1.3; text-wrap: balance; }
+.prompt-text b { color: var(--accent); font-weight: 700; }
+.prompt-text .eat b { color: var(--less); }
+.part { border-radius: 8px; padding: 1px 3px; margin: 0 -3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background .2s, box-shadow .2s; }
+.part.hl { background: var(--warn-soft); box-shadow: inset 0 -3px 0 var(--sun); }
+
+.panel { background: var(--surface); border: 2px solid var(--line); border-radius: 20px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.panel.shake { animation: shake .4s; }
+@keyframes shake { 0%, 100% { translate: 0; } 20% { translate: -8px; } 40% { translate: 8px; } 60% { translate: -5px; } 80% { translate: 5px; } }
+@keyframes pop { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Малюнок: однакові групи, з’їдені предмети */
+.groups { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.group { background: var(--surface-2); border: 2px solid var(--line); border-radius: 16px; padding: 8px 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.group.round { border-radius: 50%; aspect-ratio: 1; padding: 14px; background: radial-gradient(circle, var(--surface) 55%, var(--surface-2) 56%); }
+.group-items { display: grid; grid-template-columns: repeat(var(--gc), auto); gap: 0 2px; justify-items: center; }
+.g-item {
+  position: relative; font-family: var(--font-emoji); font-size: clamp(22px, 6.4vw, 30px); line-height: 1.15;
+  background: none; border: 0; padding: 2px; margin: 0; color: inherit; border-radius: 10px;
+  transition: opacity .3s, filter .3s, transform .12s;
+}
+.g-item:not(:disabled) { cursor: pointer; }
+.g-item:not(:disabled):hover { transform: scale(1.12); }
+.g-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.g-item.eaten { opacity: .35; filter: grayscale(1); }
+.g-item.eaten::after {
+  content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 3px; border-radius: 2px;
+  background: var(--less); transform: rotate(-35deg); opacity: 1;
+}
+.groups.empty .group-items { visibility: hidden; }
+.groups:not(.empty) .g-item { animation: pop .3s ease-out; }
+.sent.appear, .pic-head.appear { animation: fadein .35s ease-out; }
+
+/* Кнопка «Далі» під умовою */
+.prompt-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.next-btn {
+  min-height: 48px; border: 0; border-radius: 14px; padding: 12px 26px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+  font-family: var(--font-display); font-weight: 600; font-size: 16px;
+  transition: filter .15s, transform .1s;
+}
+.next-btn:hover { filter: brightness(1.08); }
+.next-btn:active { transform: translateY(1px); }
+
+/* Над малюнком: скинути, підказка, лічильник з’їденого */
+.pic-head { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+.reset-btn {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; padding: 0; cursor: pointer;
+  display: grid; place-items: center; background: var(--surface-2); color: var(--muted);
+  border: 2px solid var(--line); transition: transform .1s, opacity .15s, color .15s;
+}
+.reset-btn svg { width: 24px; height: 24px; }
+.reset-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.reset-btn:active:not(:disabled) { transform: scale(.92) rotate(-30deg); }
+.reset-btn:disabled { opacity: .3; cursor: not-allowed; }
+.eat-hint { margin: 0; flex: 1 1 160px; font-weight: 800; color: var(--muted); }
+.eat-count { margin-left: auto; font-family: var(--font-display); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eat-count span { font-family: var(--font-emoji); }
+.eat-count.ok { color: var(--more); }
+.eat-count.over { color: var(--less); }
+
+/* Розв’язок */
+#askPanel { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.ask-title { grid-column: 1 / -1; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; color: var(--muted); }
+.sol-label { font-family: var(--font-display); font-weight: 600; font-size: clamp(16px, 4.8vw, 20px); white-space: nowrap; }
+.sol-label.wide, .sol-input.wide { grid-column: 1 / -1; }
+.sol-input.wide { margin-top: -4px; }
+.sol-input {
+  width: 100%; padding: 12px 14px;
+  font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: .03em; font-variant-numeric: tabular-nums;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--ink);
+}
+.sol-input:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sol-input.bad { border-color: var(--warn-line); }
+.sol-input.done { border-color: var(--more); background: var(--more-soft); }
+.sol-input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
+
+.dock {
+  position: sticky; bottom: 0; z-index: 6; display: flex; flex-direction: column; gap: 8px;
+  padding-block: 10px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); box-shadow: 0 -12px 14px 0 var(--bg);
+}
+.feedback { position: relative; overflow: hidden; border: 2px solid; border-radius: 16px; padding: 10px 14px; }
+.feedback.ok { background: var(--more-soft); border-color: var(--more); }
+.feedback.try { background: var(--warn-soft); border-color: var(--warn-line); }
+.fb-title { font-family: var(--font-display); font-weight: 600; font-size: 15px; }
+.fb-text { margin: 2px 0 0; font-size: 15px; font-weight: 700; }
+.conf { position: absolute; top: -8px; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; animation: fall 1.1s ease-in forwards; }
+@keyframes fall { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), 130px) rotate(var(--rot)); opacity: 0; } }
+.main {
+  width: 100%; min-height: 48px; border: 0; border-radius: 16px; padding: 16px 20px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink);
+  font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .02em;
+  transition: filter .15s, transform .1s;
+}
+.main:hover { filter: brightness(1.08); }
+.main:active { transform: translateY(1px); }
+.main.next { background: var(--more); color: var(--on-more); }
+
+.result { background: var(--surface); border: 2px solid var(--line); border-radius: 22px; padding: 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+.result h2 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 700; text-wrap: balance; }
+.score { font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 14vw, 64px); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.score-sub { margin: 0; color: var(--muted); font-weight: 800; }
+.stars { display: flex; flex-wrap: wrap; gap: 2px; }
+.star { font-size: 24px; line-height: 1; color: var(--line); }
+.star.on { color: var(--sun); }
+.result-msg { margin: 0; font-size: 17px; font-weight: 700; text-wrap: balance; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1>Задачі на 2 дії</h1>
+    <div class="stepcount" id="stepLabel"></div>
+  </header>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <div class="game" id="game">
+    <div class="prompt">
+      <p class="prompt-text" id="promptText"></p>
+      <div class="prompt-actions" id="nextRow">
+        <button type="button" class="next-btn" id="btnNext">Далі →</button>
+      </div>
+    </div>
+
+    <section class="panel" id="picPanel" aria-label="Малюнок до задачі">
+      <div class="pic-head" id="picHead" hidden>
+        <button type="button" class="reset-btn" id="btnReset" aria-label="Повернути всі предмети" title="Повернути всі предмети">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v5h5"/></svg>
+        </button>
+        <p class="eat-hint">Натисни на те, що з’їли діти.</p>
+        <div class="eat-count" id="eatCount" aria-live="polite"></div>
+      </div>
+      <div class="groups" id="groups"></div>
+    </section>
+
+    <section class="panel" id="askPanel"></section>
+
+    <div class="dock" id="dock">
+      <div class="feedback" id="feedback" role="status" aria-live="polite" hidden>
+        <div class="fb-title" id="fbTitle"></div>
+        <p class="fb-text" id="fbText"></p>
+      </div>
+      <button type="button" class="main" id="btnMain">Перевірити</button>
+    </div>
+  </div>
+
+  <section class="result" id="result" hidden>
+    <h2 id="resultTitle"></h2>
+    <div class="score" id="score"></div>
+    <p class="score-sub">правильно з першої спроби</p>
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <p class="result-msg" id="resultMsg"></p>
+    <button type="button" class="main" id="btnAgain">Грати ще раз</button>
+  </section>
+</main>
+
+<script>
+{
+  'use strict';
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // groups × each = скільки було; eaten — скільки з’їли діти; forms — форми слова: 1, 2–4, 5+
+  const TASKS = [
+    { icon: '🍎', round: true, groups: 3, each: 4, eaten: 5,
+      text: ['На столі 3 тарілки.', 'На кожній тарілці лежить по 4 яблука.', 'Діти з’їли 5 яблук.'],
+      q: 'Скільки яблук залишилось?', forms: ['яблуко', 'яблука', 'яблук'] },
+    { icon: '🥐', groups: 4, each: 5, eaten: 8,
+      text: ['Мама купила 4 пакети рогаликів.', 'У кожному пакеті по 5 рогаликів.', 'Діти з’їли 8 рогаликів.'],
+      q: 'Скільки рогаликів залишилось?', forms: ['рогалик', 'рогалики', 'рогаликів'] },
+    { icon: '🧁', groups: 2, each: 6, eaten: 7,
+      text: ['Тато купив 2 коробки тістечок.', 'У кожній коробці по 6 тістечок.', 'Діти з’їли 7 тістечок.'],
+      q: 'Скільки тістечок залишилось?', forms: ['тістечко', 'тістечка', 'тістечок'] },
+    { icon: '🍬', groups: 5, each: 3, eaten: 6,
+      text: ['Бабуся принесла 5 пакетиків цукерок.', 'У кожному пакетику по 3 цукерки.', 'Діти з’їли 6 цукерок.'],
+      q: 'Скільки цукерок залишилось?', forms: ['цукерка', 'цукерки', 'цукерок'] },
+    { icon: '🍓', round: true, groups: 4, each: 6, eaten: 9,
+      text: ['На столі 4 мисочки.', 'У кожній мисочці по 6 полуниць.', 'Діти з’їли 9 полуниць.'],
+      q: 'Скільки полуниць залишилось?', forms: ['полуниця', 'полуниці', 'полуниць'] }
+  ];
+  const PRAISE = ['Молодець!', 'Чудово!', 'Правильно!', 'Так тримати!', 'Супер!'];
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    stepLabel: $('stepLabel'), progress: $('progress'), game: $('game'), promptText: $('promptText'),
+    groups: $('groups'), askPanel: $('askPanel'), picPanel: $('picPanel'),
+    btnNext: $('btnNext'), nextRow: $('nextRow'), picHead: $('picHead'), eatCount: $('eatCount'),
+    btnReset: $('btnReset'), dock: $('dock'),
+    feedback: $('feedback'), fbTitle: $('fbTitle'), fbText: $('fbText'), btnMain: $('btnMain'),
+    result: $('result'), resultTitle: $('resultTitle'), score: $('score'), stars: $('stars'),
+    resultMsg: $('resultMsg'), btnAgain: $('btnAgain')
+  };
+
+  let idx = 0, attempts = 0, locked = false, results = [], cur = TASKS[0], fields = {}, shown = 0;
+
+  el.progress.style.gridTemplateColumns = 'repeat(' + TASKS.length + ', minmax(0, 1fr))';
+  const segs = TASKS.map(() => {
+    const s = document.createElement('span');
+    s.className = 'seg';
+    el.progress.appendChild(s);
+    return s;
+  });
+
+  const total = t => t.groups * t.each;
+  const rest = t => total(t) - t.eaten;
+
+  /* ---------- Малюнок ---------- */
+  function drawGroups() {
+    el.groups.replaceChildren();
+    const cols = cur.each <= 2 ? cur.each : cur.each === 4 ? 2 : cur.each === 8 ? 4 : 3;
+    for (let g = 0; g < cur.groups; g++) {
+      const box = document.createElement('div');
+      box.className = 'group' + (cur.round ? ' round' : '');
+      box.setAttribute('aria-hidden', 'true');
+      const items = document.createElement('div');
+      items.className = 'group-items';
+      items.style.setProperty('--gc', cols);
+      for (let k = 0; k < cur.each; k++) {
+        const it = document.createElement('button');
+        it.type = 'button';
+        it.className = 'g-item';
+        it.textContent = cur.icon;
+        it.disabled = true;
+        it.addEventListener('click', () => {
+          if (locked) return;
+          it.classList.toggle('eaten');
+          updateEat();
+        });
+        items.appendChild(it);
+      }
+      box.appendChild(items);
+      el.groups.appendChild(box);
+    }
+  }
+
+  // Предмети можна натискати лише після речення «Діти з’їли…» і до правильної відповіді
+  function canEat(on) {
+    el.groups.querySelectorAll('.g-item').forEach(it => { it.disabled = !on; });
+  }
+  const eatenCount = () => el.groups.querySelectorAll('.g-item.eaten').length;
+  function updateEat() {
+    const k = eatenCount();
+    el.eatCount.innerHTML = '<span>😋</span> ' + k;
+    el.eatCount.className = 'eat-count' + (k === cur.eaten ? ' ok' : k > cur.eaten ? ' over' : '');
+    el.btnReset.disabled = locked || k === 0;
+  }
+  // Повертає малюнок у початковий стан: усі предмети знову цілі
+  function resetPic() {
+    el.groups.querySelectorAll('.g-item.eaten').forEach(it => it.classList.remove('eaten'));
+    updateEat();
+  }
+
+  /* ---------- Розв’язок ---------- */
+  function addRow(label, kind, wide) {
+    const lab = document.createElement('label');
+    lab.className = 'sol-label' + (wide ? ' wide' : '');
+    lab.htmlFor = 'sol-' + kind;
+    lab.textContent = label;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.id = 'sol-' + kind;
+    inp.className = 'sol-input' + (wide ? ' wide' : '');
+    inp.autocomplete = 'off';
+    inp.spellcheck = false;
+    inp.setAttribute('autocorrect', 'off');
+    inp.setAttribute('autocapitalize', kind === 'answer' ? 'sentences' : 'off');
+    if (kind !== 'answer') inp.placeholder = kind === 's1' ? 'скільки було?' : 'скільки залишилось?';
+    inp.addEventListener('input', () => inp.classList.remove('bad'));
+    inp.addEventListener('focus', () => highlight(kind));
+    inp.addEventListener('blur', () => highlight(null));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.btnMain.click(); } });
+    el.askPanel.append(lab, inp);
+    fields[kind] = inp;
+  }
+
+  function buildAsk() {
+    el.askPanel.replaceChildren();
+    fields = {};
+    const t = document.createElement('p');
+    t.className = 'ask-title';
+    t.textContent = 'Розв’язок';
+    el.askPanel.appendChild(t);
+    addRow('1)', 's1');
+    addRow('2)', 's2');
+    addRow('Відповідь:', 'answer', true);
+  }
+
+  // Підсвічує частину умови, до якої належить поле
+  function highlight(kind) {
+    el.promptText.querySelectorAll('.part').forEach(p => {
+      p.classList.toggle('hl', kind !== null && p.dataset.part.split(' ').includes(kind));
+    });
+  }
+
+  /* ---------- Перевірка дій ---------- */
+  // «4 · 3 = 12», «4*3=12», «12 - 5 = 7» → { a, op, b, r }
+  function parseAction(str) {
+    const m = str.replace(/\s+/g, '').replace(/[−–—]/g, '-')
+      .match(/^(\d+)([+\-·•⋅*×xхXХ:])(\d+)=(\d+)$/);
+    if (!m) return null;
+    const op = m[2] === '+' ? '+' : m[2] === '-' ? '-' : m[2] === ':' ? ':' : '*';
+    return { a: +m[1], op, b: +m[3], r: +m[4] };
+  }
+  const isSum = str => /^[\d+]+=\d+$/.test(str.replace(/\s+/g, ''));
+
+  // 1 дія: множення — скільки було всього
+  function checkStep1(str, t) {
+    const p = parseAction(str);
+    if (!p && isSum(str)) return 'sign1';
+    if (!p) return 'format';
+    if (p.op === '-') return 'order';
+    if (p.op !== '*') return 'sign1';
+    const ok = (p.a === t.each && p.b === t.groups) || (p.a === t.groups && p.b === t.each);
+    if (!ok) return 'nums1';
+    if (p.r !== total(t)) return 'calc';
+    return '';
+  }
+
+  // 2 дія: віднімання — скільки залишилось
+  function checkStep2(str, t) {
+    const p = parseAction(str);
+    if (!p) return 'format';
+    if (p.op !== '-') return 'sign2';
+    if (p.a !== total(t) || p.b !== t.eaten) return 'nums2';
+    if (p.r !== rest(t)) return 'calc';
+    return '';
+  }
+
+  /* ---------- Перевірка відповіді: повне речення ---------- */
+  const NUM_WORDS = {
+    'один': 1, 'одна': 1, 'одне': 1, 'два': 2, 'дві': 2, 'три': 3, 'чотири': 4, 'пять': 5,
+    'шість': 6, 'сім': 7, 'вісім': 8, 'девять': 9, 'десять': 10, 'одинадцять': 11,
+    'дванадцять': 12, 'тринадцять': 13, 'чотирнадцять': 14, 'пятнадцять': 15,
+    'шістнадцять': 16, 'сімнадцять': 17, 'вісімнадцять': 18, 'девятнадцять': 19, 'двадцять': 20
+  };
+  function formFor(forms, n) {
+    const d = n % 10, dd = n % 100;
+    if (d === 1 && dd !== 11) return forms[0];
+    if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return forms[1];
+    return forms[2];
+  }
+  function checkSentence(str, t) {
+    const text = str.trim();
+    const words = text.toLowerCase().replace(/[’'ʼ`]/g, '').match(/[а-щьюяґєії]+|\d+/g) || [];
+    const nums = [];
+    words.forEach(w => {
+      if (/^\d+$/.test(w)) nums.push(+w);
+      else if (NUM_WORDS[w]) nums.push(NUM_WORDS[w]);
+    });
+    if (words.length < 3) return 'sentence';
+    if (!nums.includes(rest(t))) return nums.includes(total(t)) ? 'wasTotal' : 'number';
+    if (!words.includes(formFor(t.forms, rest(t)))) return 'noun';
+    if (!/^[А-ЩЬЮЯҐЄІЇA-Z0-9]/.test(text)) return 'capital';
+    if (!/\.$/.test(text)) return 'dot';
+    return '';
+  }
+
+  const HINTS = {
+    format: 'Запиши дію так: число, знак, число, = і результат. Наприклад: 2 · 5 = 10 або 10 − 3 = 7',
+    order: 'Спочатку дізнайся, скільки було всього, а вже потім віднімай.',
+    sign1: 'Групи однакові. Якою дією швидше дізнатися, скільки всього?',
+    nums1: 'Подивись на малюнок: скільки груп і скільки предметів у кожній групі?',
+    sign2: 'Діти з’їли частину. Яку дію треба виконати, щоб дізнатися, скільки залишилось?',
+    nums2: 'Від того, скільки було всього (1 дія), відніми те, що з’їли діти.',
+    calc: 'Дія записана правильно, але перевір результат.',
+    sentence: 'Відповідь пишемо повним реченням. Наприклад: «Залишилось 10 кульок.»',
+    wasTotal: 'Це скільки було спочатку. А питають, скільки залишилось.',
+    number: 'Перевір число у відповіді.',
+    noun: 'Після числа напиши, чого саме, і перевір закінчення слова.',
+    capital: 'Речення починається з великої літери.',
+    dot: 'У кінці речення постав крапку.',
+    empty: 'Заповни всі три рядки.'
+  };
+
+  /* ---------- Відгук ---------- */
+  function setMain(state) {
+    el.btnMain.dataset.state = state;
+    el.btnMain.textContent = state === 'reveal' ? 'Далі →'
+      : state === 'check' ? 'Перевірити'
+      : state === 'next' ? 'Наступна задача →' : 'Подивитись результат';
+    el.btnMain.classList.toggle('next', state === 'next' || state === 'finish');
+  }
+  const hideFeedback = () => { el.feedback.hidden = true; };
+  function showFeedback(kind, title, text) {
+    el.feedback.hidden = false;
+    el.feedback.className = 'feedback ' + kind;
+    el.fbTitle.textContent = title;
+    el.fbText.textContent = text;
+    el.fbText.hidden = !text;
+  }
+  function burst() {
+    if (reduce) return;
+    const colors = ['var(--sun)', 'var(--accent)', 'var(--more)', 'var(--less)'];
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('i');
+      p.className = 'conf';
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = colors[i % 4];
+      p.style.animationDelay = (Math.random() * 0.2) + 's';
+      p.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
+      p.style.setProperty('--rot', (Math.random() * 540 - 270) + 'deg');
+      el.feedback.appendChild(p);
+      setTimeout(() => p.remove(), 1500);
+    }
+  }
+  function shake(node) {
+    if (reduce) return;
+    node.classList.remove('shake');
+    void node.offsetWidth;
+    node.classList.add('shake');
+  }
+
+  /* ---------- Хід гри ---------- */
+  function showTask() {
+    cur = TASKS[idx];
+    attempts = 0; locked = false; shown = 0;
+    // Перші два речення — для 1 дії, третє (з’їли) — для 2 дії, питання — для відповіді
+    const parts = [['s1', cur.text[0]], ['s1', cur.text[1]], ['s2 eat', cur.text[2]], ['answer', cur.q]];
+    el.promptText.innerHTML = parts.map(p =>
+      '<span class="part sent' + (p[0].includes('eat') ? ' eat' : '') + '" data-part="' + p[0] + '" hidden>' +
+      p[1].replace(/(\d+)/g, '<b>$1</b>') + '</span>').join(' ');
+    drawGroups();
+    el.picHead.hidden = true;
+    el.picHead.classList.remove('appear');
+    updateEat();
+    buildAsk();
+    reveal();
+    el.stepLabel.textContent = 'Задача ' + (idx + 1) + ' з ' + TASKS.length;
+    segs.forEach((s, i) => { s.className = 'seg' + (i < idx ? ' done' : i === idx ? ' current' : ''); });
+    hideFeedback();
+  }
+
+  // Кожне «Далі» показує наступне речення: 1 — порожні групи, 2 — предмети,
+  // 3 — діти з’їли частину (тепер предмети можна натискати), 4 — питання і розв’язок
+  function reveal() {
+    const sents = el.promptText.querySelectorAll('.sent');
+    if (shown >= sents.length) return;
+    const s = sents[shown++];
+    s.hidden = false;
+    if (!reduce) s.classList.add('appear');
+    el.picPanel.hidden = shown < 1;
+    el.groups.classList.toggle('empty', shown < 2);
+    if (shown === 3) {
+      el.picHead.hidden = false;
+      if (!reduce) el.picHead.classList.add('appear');
+      canEat(true);
+    }
+    const all = shown === sents.length;
+    el.nextRow.hidden = all;
+    el.askPanel.hidden = !all;
+    el.dock.hidden = !all;
+    setMain('check');
+  }
+
+  function check() {
+    if (locked) return;
+    const order = ['s1', 's2', 'answer'];
+    const empty = order.filter(k => !fields[k].value.trim());
+    const k = eatenCount();
+    if (k !== cur.eaten) {
+      showFeedback('try', 'Подивись на малюнок',
+        k === 0 ? 'Натисни на предмети, які з’їли діти, щоб вони стали сірими.'
+          : 'Сірих предметів ' + k + ', а діти з’їли ' + cur.eaten + '. Виправ малюнок.');
+      shake(el.picPanel);
+      return;
+    }
+    if (empty.length) {
+      showFeedback('try', 'Ще не все', HINTS.empty);
+      fields[empty[0]].focus();
+      return;
+    }
+    attempts++;
+    const errs = {
+      s1: checkStep1(fields.s1.value, cur),
+      s2: checkStep2(fields.s2.value, cur),
+      answer: checkSentence(fields.answer.value, cur)
+    };
+    const bad = order.filter(k => errs[k]);
+    if (bad.length) {
+      bad.forEach(k => fields[k].classList.add('bad'));
+      const first = bad[0];
+      const label = first === 's1' ? '1 дія: ' : first === 's2' ? '2 дія: ' : '';
+      showFeedback('try', 'Спробуй ще раз', label + HINTS[errs[first]]);
+      shake(el.askPanel);
+      fields[first].focus();
+      return;
+    }
+    locked = true;
+    results[idx] = attempts === 1;
+    order.forEach(k => { fields[k].disabled = true; fields[k].classList.add('done'); });
+    canEat(false);
+    updateEat();
+    highlight(null);
+    showFeedback('ok', PRAISE[Math.floor(Math.random() * PRAISE.length)], '');
+    burst();
+    setMain(idx === TASKS.length - 1 ? 'finish' : 'next');
+  }
+
+  function finish() {
+    const score = results.filter(Boolean).length;
+    segs.forEach(s => { s.className = 'seg done'; });
+    el.stepLabel.textContent = 'Готово!';
+    el.game.hidden = true;
+    el.result.hidden = false;
+    el.resultTitle.textContent = 'Усі ' + TASKS.length + ' задач розв’язано!';
+    el.score.textContent = score + ' з ' + TASKS.length;
+    el.stars.replaceChildren(...results.map(r => {
+      const s = document.createElement('span');
+      s.className = 'star' + (r ? ' on' : '');
+      s.textContent = '★';
+      return s;
+    }));
+    el.resultMsg.textContent = score === TASKS.length
+      ? 'Ти справжній чемпіон задач!'
+      : score >= TASKS.length - 2
+        ? 'Чудовий результат! Зіграй ще раз, і буде ще краще.'
+        : 'Гарна спроба! З кожною грою стає легше.';
+    window.scrollTo({ top: 0 });
+  }
+
+  function restart() {
+    idx = 0; results = [];
+    el.result.hidden = true;
+    el.game.hidden = false;
+    showTask();
+    window.scrollTo({ top: 0 });
+  }
+
+  el.btnAgain.addEventListener('click', restart);
+  el.btnNext.addEventListener('click', reveal);
+  el.btnReset.addEventListener('click', resetPic);
+  el.btnMain.addEventListener('click', () => {
+    const st = el.btnMain.dataset.state;
+    if (st === 'check') check();
+    else if (st === 'next') { idx++; showTask(); window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); }
+    else finish();
+  });
+
+  showTask();
+}
+</script>
+</body>
+</html>
