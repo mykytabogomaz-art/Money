@@ -71,13 +71,13 @@
         /* Прямокутник різниці — всередині шкали */
         #diff-rect {
             position: absolute; top: 26px; height: 24px; background: #f59e0b;
-            z-index: 5; pointer-events: none; transition: width 0.2s linear;
+            z-index: 5; pointer-events: none; transition: width 0.4s linear;
         }
         #diff-label {
             position: absolute; top: 26px; height: 24px; line-height: 24px; transform: translateX(-50%);
             color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.35);
             font-size: 14px; font-weight: 800; white-space: nowrap;
-            z-index: 25; pointer-events: none; transition: left 0.2s linear;
+            z-index: 25; pointer-events: none; transition: left 0.4s linear;
         }
 
         /* Повзунки */
@@ -313,8 +313,8 @@
             rect.style.width = '0';
             rect.style.display = 'block';
             void rect.offsetWidth;
-            rect.style.transition = 'width 0.2s linear';
-            label.style.transition = 'left 0.2s linear';
+            rect.style.transition = 'width 0.4s linear';
+            label.style.transition = 'left 0.4s linear';
             let k = 0;
             growTimer = setInterval(() => {
                 k++;
@@ -324,7 +324,7 @@
                 label.textContent = k * 10;   // лише число, без "p"
                 label.style.display = 'block';
                 if (k >= steps) { clearInterval(growTimer); growTimer = null; }
-            }, 350);
+            }, 700);
         }
 
         function setupSliders() {
