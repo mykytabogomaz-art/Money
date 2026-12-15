@@ -82,8 +82,9 @@
 
         /* Повзунки */
         .handle {
-            position: absolute; top: 24px; width: 28px; height: 28px; margin-left: -14px;
-            border-radius: 50%; background: #4f46e5; border: 3px solid white;
+            /* прямокутник: ширина 22.4px = на 20% вужче за колишнє коло 28px */
+            position: absolute; top: 24px; width: 22.4px; height: 28px; margin-left: -11.2px;
+            border-radius: 4px; background: #4f46e5; border: 3px solid white;
             box-shadow: 0 2px 5px rgba(0,0,0,0.35); cursor: grab; z-index: 20; outline: none;
         }
         .handle:focus-visible { box-shadow: 0 0 0 3px #a5b4fc, 0 2px 5px rgba(0,0,0,0.35); }
