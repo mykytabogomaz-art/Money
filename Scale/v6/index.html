@@ -50,44 +50,57 @@
             80% { transform: translateX(4px); }
         }
 
-        .dual-range { pointer-events: none; outline: none; }
+        /* Шкала: усі елементи (рисочки, повзунки, підписи, різниця) мають одну систему координат —
+           0 на лівому краї #scale, 4 на правому. Тому повзунки завжди стоять точно на рисочках. */
+        #scale {
+            position: relative; height: 84px; margin: 0 16px;
+            touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer;
+        }
+        #scale.locked { cursor: default; }
 
-        #slider1::-webkit-slider-thumb {
-            pointer-events: auto; appearance: none; width: 24px; height: 24px; border-radius: 50%;
-            background: #4f46e5; cursor: pointer; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-            position: relative;
-        }
-        #slider1::-moz-range-thumb {
-            pointer-events: auto; width: 24px; height: 24px; border-radius: 50%;
-            background: #4f46e5; cursor: pointer; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-            position: relative;
-        }
-
-        #slider2::-webkit-slider-thumb {
-            pointer-events: auto; appearance: none; width: 24px; height: 24px; border-radius: 50%;
-            background: #4f46e5; cursor: pointer; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-            position: relative;
-        }
-        #slider2::-moz-range-thumb {
-            pointer-events: auto; width: 24px; height: 24px; border-radius: 50%;
-            background: #4f46e5; cursor: pointer; border: 3px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-            position: relative;
+        #track {
+            position: absolute; left: 0; right: 0; top: 26px; height: 24px;
+            background: #e2e8f0; border-radius: 6px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
         }
 
         /* Рисочки шкали по 10p */
-        .tick { position: absolute; top: 32px; width: 1px; height: 6px; background: #94a3b8; }
-        .tick.major { height: 10px; width: 2px; background: #64748b; }
+        .tick { position: absolute; top: 52px; width: 1px; height: 7px; background: #94a3b8; transform: translateX(-50%); }
+        .tick.major { height: 12px; width: 2px; background: #64748b; }
+        .tick-label { position: absolute; top: 66px; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: #94a3b8; }
 
-        /* Прямокутник різниці */
+        /* Прямокутник різниці — всередині шкали */
         #diff-rect {
-            position: absolute; top: 22px; height: 8px; background: #f59e0b; opacity: 0.85;
-            border-radius: 2px; z-index: 5; pointer-events: none; transition: width 0.2s linear;
+            position: absolute; top: 26px; height: 24px; background: #f59e0b;
+            z-index: 5; pointer-events: none; transition: width 0.2s linear;
+        }
+        #diff-label {
+            position: absolute; top: 26px; height: 24px; line-height: 24px; transform: translateX(-50%);
+            padding: 0 6px; border-radius: 6px; background: #b45309; color: white;
+            font-size: 12px; font-weight: 800; white-space: nowrap;
+            z-index: 25; pointer-events: none; transition: left 0.2s linear;
+        }
+
+        /* Повзунки */
+        .handle {
+            position: absolute; top: 24px; width: 28px; height: 28px; margin-left: -14px;
+            border-radius: 50%; background: #4f46e5; border: 3px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.35); cursor: grab; z-index: 20; outline: none;
+        }
+        .handle:focus-visible { box-shadow: 0 0 0 3px #a5b4fc, 0 2px 5px rgba(0,0,0,0.35); }
+        .handle.dragging { cursor: grabbing; }
+        #scale.locked .handle { cursor: default; background: #818cf8; }
+
+        .handle-tip {
+            position: absolute; top: 0; transform: translateX(-50%);
+            background: #4f46e5; color: white; font-size: 10px; font-weight: 700;
+            padding: 2px 6px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+            pointer-events: none; z-index: 30; white-space: nowrap;
         }
     </style>
 </head>
 <body class="h-screen w-screen flex items-center justify-center p-4">
 
-    <div class="w-full max-w-4xl h-[75vh] bg-white rounded-3xl shadow-xl flex flex-col overflow-hidden border border-slate-100">
+    <div class="w-full max-w-[67.2rem] h-[75vh] bg-white rounded-3xl shadow-xl flex flex-col overflow-hidden border border-slate-100">
 
         <div class="bg-indigo-50 border-b border-indigo-100 px-6 py-4 flex justify-between items-center shrink-0">
             <h1 class="text-lg font-bold text-indigo-900">Порівняння сум</h1>
@@ -105,18 +118,29 @@
     <script>
         // q: "more" — питання «У кого більше грошей?», "less" — «У кого менше грошей?»
         // Правильна відповідь обчислюється зі значень v1 та v2.
+        // В одній задачі в обох дітей однакова кількість фунтів, а пенси — 0…50, кратні 10.
+        // Текст сум ("1 pound and 20p") будується автоматично з v1 та v2.
         const tasks = [
-            { q: "more", s1: "1 pound and 20p", s2: "2 pounds and 10p", n1: "Каті", v1: 1.2, n2: "Олени", v2: 2.1 },
-            { q: "less", s1: "3 pounds and 50p", s2: "3 pounds and 10p", n1: "Максима", v1: 3.5, n2: "Дениса", v2: 3.1 },
-            { q: "less", s1: "1 pound and 10p", s2: "2 pounds and 50p", n1: "Анни", v1: 1.1, n2: "Софії", v2: 2.5 },
-            { q: "more", s1: "2 pounds and 80p", s2: "1 pound and 90p", n1: "Артема", v1: 2.8, n2: "Івана", v2: 1.9 },
-            { q: "less", s1: "0 pounds and 50p", s2: "1 pound and 20p", n1: "Марії", v1: 0.5, n2: "Віки", v2: 1.2 },
-            { q: "more", s1: "3 pounds", s2: "2 pounds and 90p", n1: "Саші", v1: 3.0, n2: "Павла", v2: 2.9 },
-            { q: "less", s1: "1 pound and 30p", s2: "0 pounds and 10p", n1: "Дарини", v1: 1.3, n2: "Юлі", v2: 0.1 },
-            { q: "more", s1: "2 pounds and 20p", s2: "2 pounds", n1: "Олега", v1: 2.2, n2: "Роми", v2: 2.0 },
-            { q: "less", s1: "2 pounds and 40p", s2: "2 pounds and 60p", n1: "Насті", v1: 2.4, n2: "Іри", v2: 2.6 },
-            { q: "more", s1: "3 pounds and 20p", s2: "3 pounds and 80p", n1: "Тімура", v1: 3.2, n2: "Богдана", v2: 3.8 }
+            { q: "more", n1: "Каті",   v1: 1.2, n2: "Олени",   v2: 1.4 },
+            { q: "less", n1: "Максима", v1: 2.5, n2: "Дениса",  v2: 2.1 },
+            { q: "less", n1: "Анни",   v1: 0.1, n2: "Софії",   v2: 0.4 },
+            { q: "more", n1: "Артема", v1: 1.3, n2: "Івана",   v2: 1.1 },
+            { q: "less", n1: "Марії",  v1: 2.2, n2: "Віки",    v2: 2.5 },
+            { q: "more", n1: "Саші",   v1: 0.5, n2: "Павла",   v2: 0.2 },
+            { q: "less", n1: "Дарини", v1: 1.5, n2: "Юлі",     v2: 1.0 },
+            { q: "more", n1: "Олега",  v1: 2.0, n2: "Роми",    v2: 2.3 },
+            { q: "less", n1: "Насті",  v1: 1.4, n2: "Іри",     v2: 1.3 },
+            { q: "more", n1: "Тімура", v1: 2.1, n2: "Богдана", v2: 2.4 }
         ];
+
+        // Сума в pounds -> текст (напр. 1.2 -> "1 pound and 20p", 2 -> "2 pounds", 0.5 -> "0 pounds and 50p")
+        function fmtMoney(v) {
+            const total = Math.round(v * 100);
+            const pounds = Math.floor(total / 100);
+            const rest = total % 100;
+            const poundsText = `${pounds} ${pounds === 1 ? 'pound' : 'pounds'}`;
+            return rest ? `${poundsText} and ${rest}p` : poundsText;
+        }
 
         // Різниця в пенсах -> текст (напр. 90p, 1 pound and 10p, 2 pounds)
         function fmtPence(p) {
@@ -130,7 +154,7 @@
         // Додаємо текст питання та правильну відповідь
         tasks.forEach(t => {
             const word = t.q === "more" ? "більше" : "менше";
-            t.text = `У ${t.n1} ${t.s1}, а у ${t.n2} ${t.s2}. У кого ${word} грошей?`;
+            t.text = `У ${t.n1} ${fmtMoney(t.v1)}, а у ${t.n2} ${fmtMoney(t.v2)}. У кого ${word} грошей?`;
             const firstWins = t.q === "more" ? t.v1 > t.v2 : t.v1 < t.v2;
             const winner = firstWins ? t.n1 : t.n2;
             const other = firstWins ? t.n2 : t.n1;
@@ -154,16 +178,22 @@
             return out;
         }
 
-        // Позиція на шкалі (збігається з центром повзунка)
+        const MAX = 3;          // шкала від 0 до 3 pounds
+        let vals = [0, MAX];    // значення двох повзунків
+        let locked = false;     // після правильної відповіді повзунки блокуються
+
+        // Позиція на шкалі у відсотках (однакова для рисочок, повзунків і різниці)
         function posCalc(val) {
-            const p = val / 4;
-            return `calc(${p * 100}% + ${(0.5 - p) * 24}px)`;
+            return `${(val / MAX) * 100}%`;
         }
 
         function buildTicks() {
             let html = '';
-            for (let i = 0; i <= 40; i++) {
+            for (let i = 0; i <= MAX * 10; i++) {
                 html += `<div class="tick${i % 10 === 0 ? ' major' : ''}" style="left:${posCalc(i / 10)}"></div>`;
+            }
+            for (let i = 0; i <= MAX; i++) {
+                html += `<span class="tick-label" style="left:${posCalc(i)}">${i}</span>`;
             }
             return html;
         }
@@ -200,27 +230,23 @@
                     <div class="flex flex-col mt-2 px-2 bg-white rounded-lg border border-slate-200 pb-2 pt-1" id="slider-container">
                         <span class="text-[11px] font-semibold text-slate-500 mb-1">Познач ці суми на шкалі:</span>
 
-                        <div class="relative w-full h-12 flex items-center">
-                            <div class="absolute w-full h-2 bg-slate-200 rounded-full top-[22px]"></div>
+                        <div id="scale">
+                            <div id="track"></div>
                             ${buildTicks()}
                             <div id="diff-rect" style="display:none"></div>
+                            <div id="diff-label" style="display:none"></div>
 
-                            <div id="tooltip1" class="absolute top-0 transform -translate-x-1/2 bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow pointer-events-none z-30 transition-transform">0.00</div>
-                            <input type="range" min="0" max="4" step="0.1" value="0" id="slider1" class="dual-range absolute w-full top-[18px] appearance-none bg-transparent z-10">
+                            <div id="tooltip1" class="handle-tip">0.00</div>
+                            <div id="handle1" class="handle" tabindex="0" role="slider" aria-label="Перша сума" aria-valuemin="0" aria-valuemax="${MAX}"></div>
 
-                            <div id="tooltip2" class="absolute top-0 transform -translate-x-1/2 bg-indigo-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow pointer-events-none z-30 transition-transform">4.00</div>
-                            <input type="range" min="0" max="4" step="0.1" value="4" id="slider2" class="dual-range absolute w-full top-[18px] appearance-none bg-transparent z-10">
+                            <div id="tooltip2" class="handle-tip">${MAX.toFixed(2)}</div>
+                            <div id="handle2" class="handle" tabindex="0" role="slider" aria-label="Друга сума" aria-valuemin="0" aria-valuemax="${MAX}"></div>
                         </div>
 
-                        <div class="flex justify-between w-full text-xs font-bold text-slate-400 px-1 -mt-1">
-                            <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span>
-                        </div>
-
-                        <div class="flex items-center gap-3 mt-2">
+                        <div class="flex items-center gap-3 mt-1">
                             <button id="diff-btn" onclick="showDifference()" disabled class="bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-xs font-bold py-1.5 px-4 rounded-lg transition-colors active:scale-95 shadow-sm whitespace-nowrap">
                                 Покажи різницю
                             </button>
-                            <span id="diff-text" class="text-sm font-bold text-amber-600"></span>
                         </div>
                     </div>
                 </div>
@@ -263,8 +289,7 @@
         // Чи обидва повзунки стоять правильно
         function slidersCorrect() {
             const t = tasks[currentIndex];
-            const s1 = parseFloat(document.getElementById('slider1').value);
-            const s2 = parseFloat(document.getElementById('slider2').value);
+            const [s1, s2] = vals;
             const lo = Math.min(t.v1, t.v2), hi = Math.max(t.v1, t.v2);
             return Math.abs(Math.min(s1, s2) - lo) <= 0.05 && Math.abs(Math.max(s1, s2) - hi) <= 0.05;
         }
@@ -273,8 +298,8 @@
             if (growTimer) { clearInterval(growTimer); growTimer = null; }
             const rect = document.getElementById('diff-rect');
             if (rect) { rect.style.display = 'none'; rect.style.width = '0'; }
-            const txt = document.getElementById('diff-text');
-            if (txt) txt.textContent = '';
+            const label = document.getElementById('diff-label');
+            if (label) { label.style.display = 'none'; label.textContent = ''; }
         }
 
         function showDifference() {
@@ -284,54 +309,109 @@
             const lo = Math.min(t.v1, t.v2);
             const steps = Math.round(t.diff / 10);
             const rect = document.getElementById('diff-rect');
-            const txt = document.getElementById('diff-text');
+            const label = document.getElementById('diff-label');
             rect.style.transition = 'none';
+            label.style.transition = 'none';
             rect.style.left = posCalc(lo);
             rect.style.width = '0';
             rect.style.display = 'block';
             void rect.offsetWidth;
             rect.style.transition = 'width 0.2s linear';
+            label.style.transition = 'left 0.2s linear';
             let k = 0;
             growTimer = setInterval(() => {
                 k++;
-                const dp = (k / 10) / 4;
-                rect.style.width = `calc(${dp * 100}% - ${dp * 24}px)`;
-                txt.textContent = `Різниця: ${fmtPence(k * 10)}`;
+                const d = k / 10; // різниця у pounds на цьому кроці
+                rect.style.width = posCalc(d);
+                label.style.left = posCalc(lo + d / 2);   // підпис по центру помаранчевої смуги
+                label.textContent = fmtPence(k * 10);
+                label.style.display = 'block';
                 if (k >= steps) { clearInterval(growTimer); growTimer = null; }
             }, 350);
         }
 
         function setupSliders() {
-            const s1 = document.getElementById('slider1');
-            const s2 = document.getElementById('slider2');
+            vals = [0, MAX];
+            locked = false;
+            let active = 1;  // який повзунок рухали останнім (він зверху)
+
+            const scale = document.getElementById('scale');
+            const handles = [document.getElementById('handle1'), document.getElementById('handle2')];
+            const tips = [document.getElementById('tooltip1'), document.getElementById('tooltip2')];
             const diffBtn = document.getElementById('diff-btn');
 
-            function updateTooltip(sliderId, tooltipId) {
-                const slider = document.getElementById(sliderId);
-                const tooltip = document.getElementById(tooltipId);
-                const val = parseFloat(slider.value);
-                tooltip.textContent = val.toFixed(2);
-                tooltip.style.left = posCalc(val);
+            function draw(i) {
+                const v = vals[i];
+                handles[i].style.left = posCalc(v);
+                tips[i].style.left = posCalc(v);
+                tips[i].textContent = v.toFixed(2);
+                handles[i].setAttribute('aria-valuenow', v.toFixed(1));
+                handles[i].style.zIndex = i === active ? 21 : 20;
+                tips[i].style.zIndex = i === active ? 31 : 30;
             }
 
-            function onMove() {
-                resetDiff();
-                diffBtn.disabled = !slidersCorrect();
+            function setVal(i, v) {
+                v = Math.min(MAX, Math.max(0, Math.round(v * 10) / 10)); // крок 10p = рисочка
+                active = i;
+                if (v !== vals[i]) {
+                    vals[i] = v;
+                    resetDiff();
+                    diffBtn.disabled = !slidersCorrect();
+                }
+                draw(0); draw(1);
             }
 
-            s1.addEventListener('input', () => {
-                s1.style.zIndex = 20; s2.style.zIndex = 10;
-                updateTooltip('slider1', 'tooltip1');
-                onMove();
-            });
-            s2.addEventListener('input', () => {
-                s2.style.zIndex = 20; s1.style.zIndex = 10;
-                updateTooltip('slider2', 'tooltip2');
-                onMove();
-            });
+            function valueAt(clientX) {
+                const r = scale.getBoundingClientRect();
+                return ((clientX - r.left) / r.width) * MAX;
+            }
 
-            updateTooltip('slider1', 'tooltip1');
-            updateTooltip('slider2', 'tooltip2');
+            let dragging = -1;
+
+            scale.addEventListener('pointerdown', e => {
+                if (locked) return;
+                const v = valueAt(e.clientX);
+                let i = handles.indexOf(e.target);
+                if (i < 0) {
+                    // натиснули на шкалу — рухаємо найближчий повзунок
+                    const d0 = Math.abs(vals[0] - v), d1 = Math.abs(vals[1] - v);
+                    i = d0 === d1 ? active : (d0 < d1 ? 0 : 1);
+                    setVal(i, v);
+                } else {
+                    active = i; draw(0); draw(1);
+                }
+                dragging = i;
+                handles[i].classList.add('dragging');
+                handles[i].focus({ preventScroll: true });
+                scale.setPointerCapture(e.pointerId);
+                e.preventDefault();
+            });
+            scale.addEventListener('pointermove', e => {
+                if (dragging < 0 || locked) return;
+                setVal(dragging, valueAt(e.clientX));
+            });
+            const stop = () => {
+                if (dragging >= 0) handles[dragging].classList.remove('dragging');
+                dragging = -1;
+            };
+            scale.addEventListener('pointerup', stop);
+            scale.addEventListener('pointercancel', stop);
+
+            handles.forEach((h, i) => h.addEventListener('keydown', e => {
+                if (locked) return;
+                const step = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1 }[e.key];
+                if (step === undefined) return;
+                setVal(i, vals[i] + step);
+                e.preventDefault();
+            }));
+
+            draw(0); draw(1);
+        }
+
+        function lockSliders() {
+            locked = true;
+            document.getElementById('scale').classList.add('locked');
+            document.querySelectorAll('.handle').forEach(h => h.setAttribute('tabindex', '-1'));
         }
 
         function checkTask() {
@@ -345,8 +425,6 @@
                 document.getElementById('sel2'), document.getElementById('sel3')
             ];
 
-            const slider1 = document.getElementById('slider1');
-            const slider2 = document.getElementById('slider2');
             const sliderContainer = document.getElementById('slider-container');
 
             const v1 = parseFloat(i1.value.replace(',', '.'));
@@ -384,7 +462,7 @@
                 `;
 
                 i1.disabled = true; i2.disabled = true;
-                slider1.disabled = true; slider2.disabled = true;
+                lockSliders();
                 selects.forEach(s => s.disabled = true);
 
                 document.getElementById('check-btn').classList.add('hidden');
