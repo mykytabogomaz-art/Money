@@ -328,6 +328,7 @@
         const totalQuestions = 15;
 
         let activeCoin = null;
+        let placeholder = null; // порожнє місце замість монети, поки її тягнуть
         let shiftX = 0;
         let shiftY = 0;
 
@@ -406,6 +407,13 @@
             shiftX = e.clientX - rect.left;
             shiftY = e.clientY - rect.top;
 
+            // Залишаємо на місці монети невидиму заглушку такого ж розміру,
+            // щоб інші монети не зсувалися
+            placeholder = document.createElement('div');
+            placeholder.className = activeCoin.className;
+            placeholder.style.visibility = 'hidden';
+            activeCoin.parentNode.insertBefore(placeholder, activeCoin);
+
             activeCoin.style.position = 'fixed';
             activeCoin.style.zIndex = 1000;
             document.body.appendChild(activeCoin);
@@ -431,15 +439,18 @@
             let elemBelow = document.elementFromPoint(e.clientX, e.clientY);
             activeCoin.style.display = 'flex';
 
-            if (elemBelow) {
-                if (elemBelow.closest('.store-area')) {
-                    document.getElementById('price-container').appendChild(activeCoin);
-                } else {
-                    document.getElementById('wallet-container').appendChild(activeCoin);
-                }
+            const target = (elemBelow && elemBelow.closest('.store-area'))
+                ? document.getElementById('price-container')
+                : document.getElementById('wallet-container');
+
+            if (placeholder && placeholder.parentNode === target) {
+                // Повернули в ту саму зону — монета стає на своє старе місце
+                target.replaceChild(activeCoin, placeholder);
             } else {
-                document.getElementById('wallet-container').appendChild(activeCoin);
+                target.appendChild(activeCoin);
+                if (placeholder) placeholder.remove();
             }
+            placeholder = null;
 
             activeCoin.style.position = 'static';
             activeCoin.style.left = 'auto';
