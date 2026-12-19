@@ -167,9 +167,20 @@
             return arr.map(o => `<option value="${o === '---' ? '' : o}">${o}</option>`).join('');
         }
 
-        // Лише дві опції, де X — справжня різниця
+        // П'ять варіантів відповіді в другому списку: правильна різниця з «більше»/«менше»,
+        // сусідні різниці (X-10p, X+10p) та хибне слово при правильній різниці.
         function diffOptions(t) {
-            return ["---", `на ${fmtPence(t.diff)} менше`, `на ${fmtPence(t.diff)} більше`];
+            const word = t.q === "more" ? "більше" : "менше";
+            const other = word === "більше" ? "менше" : "більше";
+            const items = [
+                { p: t.diff - 10, w: word },
+                { p: t.diff,      w: word },
+                { p: t.diff + 10, w: word },
+                { p: t.diff,      w: other },
+                { p: t.diff + 10, w: other }
+            ];
+            items.sort((a, b) => a.p - b.p || (a.w === "більше" ? -1 : 1));
+            return ["---", ...items.map(o => `на ${fmtPence(o.p)} ${o.w}`)];
         }
 
         const MAX = 3;          // шкала від 0 до 3 pounds
